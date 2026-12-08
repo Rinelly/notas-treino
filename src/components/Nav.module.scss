@@ -77,19 +77,62 @@
   }
 }
 
+/* a barra de baixo só existe no celular */
+.inferior {
+  display: none;
+}
+
 @media (max-width: 700px) {
   .interno {
     padding-left: 14px;
     padding-right: 14px;
   }
-}
 
-@media (max-width: 480px) {
-  .marca {
+  /* em cima ficam só o nome, o tema e o Sair */
+  .abas {
     display: none;
   }
-  .link {
-    padding: 6px 10px;
-    font-size: 12.5px;
+
+  .marca {
+    margin-right: auto;
+  }
+
+  .inferior {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border);
+  }
+
+  .item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 5px 0 4px;
+    border-radius: 12px;
+    color: var(--text-muted);
+    font-size: 11.5px;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &.ativo {
+      color: var(--accent-strong);
+      font-weight: 600;
+      background: var(--accent-bg);
+    }
+  }
+
+  /* o fim de cada página não pode ficar escondido atrás da barra */
+  :global(body):has(.inferior) {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom));
   }
 }

@@ -157,7 +157,7 @@ export default function Hoje() {
       </header>
 
       {/* ---------- foco: sozinho em cima, a barra ocupa a largura toda ---------- */}
-      <button type="button" className={s.card} onClick={() => navigate('/foco')}>
+      <button type="button" className={s.card} onClick={() => navigate('/foco/pomodoro')}>
         <div className={s.rotulo}>Foco de hoje</div>
         <div className={s.linhaTopo}>
           <div className={s.destaque}>
@@ -184,7 +184,7 @@ export default function Hoje() {
 
       {/* ---------- sequência e semana: dois números pequenos, lado a lado ---------- */}
       <div className={`${s.grade} ${s.compacta}`}>
-        <button type="button" className={s.card} onClick={() => navigate('/foco')}>
+        <button type="button" className={s.card} onClick={() => navigate('/foco/pomodoro')}>
           <div className={s.rotulo}>Sequência</div>
           <div className={s.destaque} style={{ fontSize: 22 }}>
             {stats.sequencia} <small>{stats.sequencia === 1 ? 'dia' : 'dias'}</small>
@@ -198,7 +198,7 @@ export default function Hoje() {
           </div>
         </button>
 
-        <button type="button" className={s.card} onClick={() => navigate('/foco')}>
+        <button type="button" className={s.card} onClick={() => navigate('/foco/pomodoro')}>
           <div className={s.rotulo}>Esta semana</div>
           <div className={s.destaque} style={{ fontSize: 22 }}>
             {fmtHM(stats.semana)}
@@ -321,7 +321,7 @@ export default function Hoje() {
       </div>
 
       {/* ---------- miniatura do mês: a frequência numa olhada ---------- */}
-      <button type="button" className={s.card} onClick={() => navigate('/treinos')}>
+      <button type="button" className={s.card} onClick={() => navigate('/fitness/treinos')}>
         <div className={s.linhaTopo}>
           <div className={s.rotulo}>Treinos de {nomeDoMes(agora.getMonth())}</div>
           <div className={s.contagemMes}>
@@ -351,7 +351,7 @@ export default function Hoje() {
       </button>
 
       {/* ---------- tarefas ---------- */}
-      <button type="button" className={s.card} onClick={() => navigate('/foco')}>
+      <button type="button" className={s.card} onClick={() => navigate('/foco/pomodoro')}>
         <div className={s.rotulo}>
           Tarefas {pendentes.length > 0 && `· ${pendentes.length} pendente${pendentes.length > 1 ? 's' : ''}`}
         </div>

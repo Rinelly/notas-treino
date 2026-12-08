@@ -79,7 +79,7 @@ src/
 │   └── datas.ts           chaves de data e formatação (sempre local, nunca UTC)
 ├── auth/AuthProvider.tsx  sessão do usuário pro app todo
 ├── components/
-│   ├── Nav.tsx            as abas Hoje / Foco / Treinos / Medidas
+│   ├── Nav.tsx            Hoje / Foco / Fitness (barra de baixo no celular)
 │   └── FrequencyCalendar.tsx
 ├── db/                    ⬅ lado TREINO
 │   ├── queries.ts         todo acesso a rotinas/sessoes/execucoes

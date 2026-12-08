@@ -390,7 +390,7 @@ export default function Sessao() {
     // treino finalizado não tem mais o que fazer nesta tela: volta pra
     // aba Treinos, onde o dia já aparece marcado. Reabrir um treino
     // (desmarcar o concluído) continua aqui, pra seguir editando.
-    if (finalizada) navigate('/treinos')
+    if (finalizada) navigate('/fitness/treinos')
   }
 
   if (!rotina || !sessao) return null

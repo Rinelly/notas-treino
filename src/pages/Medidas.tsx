@@ -7,7 +7,6 @@
    ========================================================= */
 
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { apagarMedida, getMedidas, salvarMedida } from '../db/medidasQueries'
 import { dataDaChave, haQuantoTempo, hojeChave } from '../lib/datas'
 import {
@@ -138,12 +137,6 @@ export default function Medidas() {
 
   return (
     <div className={s.page}>
-      <div className={s.topo}>
-        <Link to="/" className={s.voltar}>
-          ← Voltar
-        </Link>
-      </div>
-
       <h1>Medidas</h1>
 
       {erro && (
