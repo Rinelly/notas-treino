@@ -63,10 +63,25 @@
 }
 
 .itemDia {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   color: var(--text-muted);
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+}
+
+/* o dia da semana fica à direita, em destaque, e sem caixa-alta,
+   pra não se confundir com o apelido do treino à esquerda */
+.diaSemana {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 12.5px;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: nowrap;
 }
 
 .itemNome {

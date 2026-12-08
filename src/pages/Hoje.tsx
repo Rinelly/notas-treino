@@ -220,17 +220,17 @@ export default function Hoje() {
       {/* ---------- academia: o treino do dia e a mensalidade são a mesma ida ---------- */}
       <div className={s.grade}>
         <button type="button" className={s.card} onClick={() => void abrirTreino()}>
-          <div className={s.rotulo}>Treino atual</div>
+          <div className={s.rotulo}>
+            {treino?.rotina?.diaSemana
+              ? `Treino de ${treino.rotina.diaSemana.toLowerCase()}`
+              : 'Treino atual'}
+          </div>
           {treino?.rotina ? (
             <>
               <div className={s.destaque} style={{ fontSize: 17, lineHeight: 1.3 }}>
                 {partesDoNome(treino.rotina.nome).curto}
               </div>
-              <div className={s.detalhe}>
-                {[treino.rotina.diaSemana, partesDoNome(treino.rotina.nome).detalhe]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </div>
+              <div className={s.detalhe}>{partesDoNome(treino.rotina.nome).detalhe}</div>
               <div className={s.barra}>
                 <div
                   className={`${s.fatia} ${s.feito}`}
