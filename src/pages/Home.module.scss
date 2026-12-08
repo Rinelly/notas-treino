@@ -73,14 +73,12 @@
   letter-spacing: 0.05em;
 }
 
-/* o dia da semana fica à direita, em destaque, e sem caixa-alta,
+/* o dia da semana fica à direita, em destaque na cor de acento,
    pra não se confundir com o apelido do treino à esquerda */
 .diaSemana {
   color: var(--accent);
-  font-weight: 600;
-  font-size: 12.5px;
-  text-transform: none;
-  letter-spacing: 0;
+  font-weight: 700;
+  font-size: 12px;
   white-space: nowrap;
 }
 
