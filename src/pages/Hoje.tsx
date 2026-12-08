@@ -22,6 +22,7 @@ import { dataLonga, fmtHM, haQuantoTempo, hojeChave, ultimosDias } from '../lib/
 import { mesMini, nomeDoMes } from '../lib/mesMini'
 import { partesDoNome } from '../lib/nomeTreino'
 import { useDiaAtual } from '../lib/useDiaAtual'
+import CartoesHoje from '../cardapio/CartoesHoje'
 import s from './Hoje.module.scss'
 
 /** quantos dias para trás a sequência e a média olham */
@@ -208,6 +209,9 @@ export default function Hoje() {
           </div>
         </button>
       </div>
+
+      {/* ---------- água e alimentação ---------- */}
+      <CartoesHoje />
 
       {/* ---------- academia: o treino do dia e a mensalidade são a mesma ida ---------- */}
       <div className={s.grade}>

@@ -11,6 +11,9 @@ import { Link } from 'react-router-dom'
 import { historicoCompleto } from '../db/queries'
 import type { LinhaHistorico } from '../db/historico'
 import { getMedidas } from '../db/medidasQueries'
+import { todaAgua, todasRefeicoes } from '../db/cardapioQueries'
+import type { RegistroAgua, RegistroRefeicao } from '../lib/cardapio'
+import { PLANO_PADRAO } from '../lib/planoPadrao'
 import { getDias } from '../foco/queries'
 import type { Dia } from '../foco/tipos'
 import { CAMPOS, type Medida } from '../lib/medidas'
@@ -58,10 +61,51 @@ const COLUNAS_MEDIDAS: Coluna<Medida>[] = [
   { cabecalho: 'Observação', valor: (m) => m.nota },
 ]
 
+/* nome da refeição e número da opção saem do plano; o texto e as kcal,
+   do próprio registro — é a cópia do dia, que não muda com o plano */
+const NOME_REFEICAO = new Map(PLANO_PADRAO.refeicoes.map((r) => [r.id, r.nome]))
+const NUM_OPCAO = new Map(
+  PLANO_PADRAO.refeicoes.flatMap((r) => r.opcoes.map((o, i) => [o.id, i + 1] as const)),
+)
+const ORDEM_REFEICAO = new Map(PLANO_PADRAO.refeicoes.map((r, i) => [r.id, i]))
+const TIPO = { plano: 'do plano', outro: 'fora do plano', pulei: 'pulei' } as const
+
+const COLUNAS_REFEICOES: Coluna<RegistroRefeicao>[] = [
+  { cabecalho: 'Data', valor: (r) => r.data },
+  { cabecalho: 'Dia', valor: (r) => DIAS_SEMANA[dataDaChave(r.data).getDay()] },
+  { cabecalho: 'Refeição', valor: (r) => NOME_REFEICAO.get(r.refeicao) ?? r.refeicao },
+  { cabecalho: 'Tipo', valor: (r) => TIPO[r.tipo] },
+  { cabecalho: 'Opção', valor: (r) => (r.opcaoId ? NUM_OPCAO.get(r.opcaoId) : '') },
+  { cabecalho: 'O que comeu', valor: (r) => r.descricao },
+  { cabecalho: 'kcal', valor: (r) => (r.tipo === 'pulei' ? 0 : r.kcal) },
+]
+
+type AguaDoDia = { data: string; ml: number; registros: number }
+
+const COLUNAS_AGUA: Coluna<AguaDoDia>[] = [
+  { cabecalho: 'Data', valor: (a) => a.data },
+  { cabecalho: 'Dia', valor: (a) => DIAS_SEMANA[dataDaChave(a.data).getDay()] },
+  { cabecalho: 'Água (L)', valor: (a) => num(a.ml / 1000, 1) },
+  { cabecalho: 'Registros', valor: (a) => a.registros },
+]
+
+function aguaPorDia(registros: RegistroAgua[]): AguaDoDia[] {
+  const m = new Map<string, AguaDoDia>()
+  for (const r of registros) {
+    const d = m.get(r.data) ?? { data: r.data, ml: 0, registros: 0 }
+    d.ml += r.ml
+    d.registros++
+    m.set(r.data, d)
+  }
+  return [...m.values()].sort((a, b) => (a.data < b.data ? 1 : -1))
+}
+
 export default function Dados() {
   const [treinos, setTreinos] = useState<LinhaHistorico[] | null>(null)
   const [dias, setDias] = useState<Dia[] | null>(null)
   const [medidas, setMedidas] = useState<Medida[]>([])
+  const [refeicoes, setRefeicoes] = useState<RegistroRefeicao[]>([])
+  const [agua, setAgua] = useState<RegistroAgua[]>([])
   const [erro, setErro] = useState<string | null>(null)
 
   const carregar = useCallback(async () => {
@@ -74,6 +118,21 @@ export default function Dados() {
       // as medidas são opcionais: se o SQL ainda não rodou, o resto
       // da página continua funcionando em vez de cair inteira
       setMedidas(await getMedidas().catch(() => []))
+      // cardápio e água também são opcionais pelo mesmo motivo
+      const [rs, ag] = await Promise.all([
+        todasRefeicoes().catch(() => []),
+        todaAgua().catch(() => []),
+      ])
+      setRefeicoes(
+        [...rs].sort((a, b) =>
+          a.data !== b.data
+            ? a.data < b.data
+              ? 1
+              : -1
+            : (ORDEM_REFEICAO.get(a.refeicao) ?? 99) - (ORDEM_REFEICAO.get(b.refeicao) ?? 99),
+        ),
+      )
+      setAgua(ag)
       // o banco devolve na ordem que quiser; aqui o mais novo vem primeiro
       setDias([...d].sort((a, b) => (a.chave < b.chave ? 1 : -1)))
       setErro(null)
@@ -109,6 +168,18 @@ export default function Dados() {
     )
   }
 
+  function baixarRefeicoes() {
+    baixar(
+      nomeArquivo('alimentacao', 'csv', hoje),
+      paraCSV(refeicoes, COLUNAS_REFEICOES),
+      'text/csv',
+    )
+  }
+
+  function baixarAgua() {
+    baixar(nomeArquivo('agua', 'csv', hoje), paraCSV(aguaPorDia(agua), COLUNAS_AGUA), 'text/csv')
+  }
+
   function baixarTudo() {
     const backup = {
       app: 'Foco & Treino',
@@ -116,6 +187,8 @@ export default function Dados() {
       foco: dias ?? [],
       treinos: treinos ?? [],
       medidas,
+      alimentacao: refeicoes,
+      agua,
     }
     baixar(
       nomeArquivo('backup', 'json', hoje),
@@ -192,6 +265,47 @@ export default function Dados() {
           className={s.botao}
           onClick={baixarMedidas}
           disabled={carregando || medidas.length === 0}
+        >
+          Baixar CSV
+        </button>
+      </div>
+
+      <div className={s.card}>
+        <div className={s.titulo}>Alimentação</div>
+        <div className={s.detalhe}>
+          {carregando
+            ? 'contando...'
+            : refeicoes.length === 0
+              ? 'Nenhuma refeição registrada ainda.'
+              : `${refeicoes.length} ${refeicoes.length === 1 ? 'registro' : 'registros'} — uma linha por refeição, com o que comeu e as kcal`}
+        </div>
+        <button
+          type="button"
+          className={s.botao}
+          onClick={baixarRefeicoes}
+          disabled={carregando || refeicoes.length === 0}
+        >
+          Baixar CSV
+        </button>
+      </div>
+
+      <div className={s.card}>
+        <div className={s.titulo}>Água</div>
+        <div className={s.detalhe}>
+          {carregando
+            ? 'contando...'
+            : agua.length === 0
+              ? 'Nenhuma água registrada ainda.'
+              : (() => {
+                  const n = aguaPorDia(agua).length
+                  return `${n} ${n === 1 ? 'dia' : 'dias'} — litros por dia`
+                })()}
+        </div>
+        <button
+          type="button"
+          className={s.botao}
+          onClick={baixarAgua}
+          disabled={carregando || agua.length === 0}
         >
           Baixar CSV
         </button>

@@ -1,0 +1,235 @@
+/* segue o desenho dos cartões do Hoje (Hoje.module.scss) */
+.grade {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+
+  > * {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .grade {
+    grid-template-columns: 1fr;
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+}
+
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rotulo {
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.meta {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.link {
+  border: none;
+  background: none;
+  padding: 2px 0;
+  color: var(--accent-strong);
+  font-size: 12.5px;
+}
+
+.detalhe {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.4;
+
+  b {
+    color: var(--text);
+  }
+}
+
+.erro {
+  color: var(--danger);
+  font-size: 12.5px;
+}
+
+/* ---------- água ---------- */
+
+.agua {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.anel {
+  position: relative;
+  flex: none;
+  width: 92px;
+  height: 92px;
+}
+
+.anelFundo,
+.anelCheio {
+  fill: none;
+  stroke-width: 10;
+}
+
+.anelFundo {
+  stroke: var(--bg-elevated-2);
+}
+
+.anelCheio {
+  stroke: var(--cor-agua);
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.3s ease;
+}
+
+.anelTexto {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  b {
+    font-size: 19px;
+    letter-spacing: -0.02em;
+  }
+
+  span {
+    color: var(--text-muted);
+    font-size: 11px;
+  }
+}
+
+.aguaAcoes {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.botaoAgua {
+  height: 46px;
+  border: none;
+  border-radius: 12px;
+  background: var(--cor-agua);
+  color: var(--cor-agua-ink);
+  font-weight: 600;
+  font-size: 15px;
+
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
+.desfazer {
+  align-self: flex-start;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---------- alimentação ---------- */
+
+.linhaKcal {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kcal {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.bolinhas {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    color: var(--text-muted);
+    font-size: 11px;
+    text-align: center;
+  }
+}
+
+.bolinha {
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.feita .bolinha {
+  border: none;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.pulada .bolinha {
+  border-style: dashed;
+  color: var(--text-subtle);
+}
+
+li.vez {
+  color: var(--accent-strong);
+  font-weight: 600;
+
+  .bolinha {
+    border: 2px solid var(--accent);
+  }
+}
+
+.proxima {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13.5px;
+  text-align: left;
+}

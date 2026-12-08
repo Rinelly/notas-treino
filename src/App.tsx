@@ -15,6 +15,7 @@ import Diagnostico from './pages/Diagnostico'
 import Dados from './pages/Dados'
 import Medidas from './pages/Medidas'
 import EmBreve from './pages/EmBreve'
+import Cardapio from './pages/Cardapio'
 
 function Miolo() {
   return (
@@ -40,15 +41,7 @@ function Miolo() {
           <Route index element={<AbrirUltima chave="fitness" abas={ABAS_FITNESS} />} />
           <Route path="treinos" element={<Treinos />} />
           <Route path="medidas" element={<Medidas />} />
-          <Route
-            path="cardapio"
-            element={
-              <EmBreve
-                titulo="Cardápio"
-                texto="O lugar do seu cardápio já está reservado. Assim que ele estiver definido, aparece aqui."
-              />
-            }
-          />
+          <Route path="cardapio" element={<Cardapio />} />
         </Route>
         <Route path="/sessao/:sessaoId" element={<Sessao />} />
 
