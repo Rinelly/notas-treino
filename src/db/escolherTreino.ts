@@ -1,9 +1,14 @@
 /* =========================================================
    escolherTreino — qual treino o painel mostra
 
-   Separado do acesso ao banco de propósito: a regra tem três
-   casos e um ciclo (A→B→C→A), e isso é o tipo de coisa que só
-   se confere com teste. Quem busca os dados é proximoTreino.
+   Separado do acesso ao banco de propósito: a regra tem alguns
+   casos, e isso é o tipo de coisa que só se confere com teste.
+   Quem busca os dados é proximoTreino.
+
+   Desde dez/2026 o treino é escolhido pelo DIA DA SEMANA da
+   rotina ("Segunda", "Sábado"...). O rodízio A→B→C→A antigo fazia
+   um treino extra no sábado empurrar a semana inteira uma casa.
+   O rodízio só sobra para rotinas sem dia da semana reconhecível.
    ========================================================= */
 
 import type { Rotina } from '../types'
@@ -25,6 +30,8 @@ export interface TreinoEscolhido {
   emAndamento: boolean
   /** AAAA-MM-DD da última vez que ESTE treino foi feito antes de hoje */
   ultimaVez: string | null
+  /** as rotinas têm dia da semana e nenhuma é de hoje (ex.: domingo) */
+  descanso: boolean
 }
 
 export const SEM_TREINO: TreinoEscolhido = {
@@ -35,17 +42,43 @@ export const SEM_TREINO: TreinoEscolhido = {
   finalizada: false,
   emAndamento: false,
   ultimaVez: null,
+  descanso: false,
+}
+
+const DIAS = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado']
+
+/**
+ * "Segunda", "segunda-feira", "Sábado (opcional)" → 1, 1, 6.
+ * Devolve null quando não dá pra reconhecer o dia.
+ */
+export function indiceDoDia(diaSemana: string | undefined | null): number | null {
+  const primeira = (diaSemana ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .split(/[^a-z]+/)[0]
+  if (!primeira) return null
+  const i = DIAS.indexOf(primeira)
+  return i >= 0 ? i : null
+}
+
+/** dia da semana (0 = domingo) de uma data AAAA-MM-DD, sem fuso no meio */
+function diaDaSemana(dataStr: string): number {
+  const [a, m, d] = dataStr.split('-').map(Number)
+  return new Date(a, m - 1, d).getDay()
 }
 
 /**
  * A regra, em ordem:
  *
  * 1. já existe sessão de HOJE com alguma coisa feita (ou finalizada)
- *    → mostra ELA, com o estado real. É o que impede o painel de
- *    pular pro próximo treino no mesmo dia em que você treinou.
- * 2. senão, o próximo do rodízio depois da última sessão com
- *    progresso de um dia anterior.
- * 3. senão, o primeiro da lista.
+ *    → mostra ELA, com o estado real. Vale também quando você
+ *    escolheu na mão um treino de outro dia.
+ * 2. se alguma rotina tem dia da semana, mostra a rotina de hoje;
+ *    se nenhuma é de hoje (domingo, por exemplo), é dia de descanso.
+ * 3. sem dia da semana em nenhuma rotina, cai no rodízio antigo:
+ *    o próximo depois da última sessão com progresso, ou o primeiro.
  *
  * `sessoes` precisa vir da mais recente para a mais antiga.
  */
@@ -78,16 +111,25 @@ export function escolherTreino(
         finalizada: deHoje.finalizada,
         emAndamento: !deHoje.finalizada && feitos > 0,
         ultimaVez: ultimaVezDe(rotina.id!),
+        descanso: false,
       }
     }
   }
 
-  const anterior = sessoes.find((s) => s.data < hojeStr && temAlgo(s)) ?? null
-
   let alvo = rotinas[0]
-  if (anterior) {
-    const i = rotinas.findIndex((r) => r.id === anterior.rotina_id)
-    if (i >= 0) alvo = rotinas[(i + 1) % rotinas.length]
+  const porDia = rotinas.some((r) => indiceDoDia(r.diaSemana) !== null)
+
+  if (porDia) {
+    const hojeIdx = diaDaSemana(hojeStr)
+    const doDia = rotinas.find((r) => indiceDoDia(r.diaSemana) === hojeIdx)
+    if (!doDia) return { ...SEM_TREINO, descanso: true }
+    alvo = doDia
+  } else {
+    const anterior = sessoes.find((s) => s.data < hojeStr && temAlgo(s)) ?? null
+    if (anterior) {
+      const i = rotinas.findIndex((r) => r.id === anterior.rotina_id)
+      if (i >= 0) alvo = rotinas[(i + 1) % rotinas.length]
+    }
   }
 
   // pode existir uma sessão de hoje ainda vazia (aberta e não usada):
@@ -104,5 +146,6 @@ export function escolherTreino(
     finalizada: false,
     emAndamento: false,
     ultimaVez: ultimaVezDe(alvo.id!),
+    descanso: false,
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { escolherTreino, SEM_TREINO, type SessaoResumo } from './escolherTreino'
+import { escolherTreino, indiceDoDia, SEM_TREINO, type SessaoResumo } from './escolherTreino'
 import type { Rotina } from '../types'
 
 const rotina = (id: number, letra: string, qtdExercicios = 8): Rotina => ({
@@ -163,5 +163,53 @@ describe('última vez que fiz este treino', () => {
       HOJE,
     )
     expect(comProgresso.ultimaVez).toBe('2026-10-16')
+  })
+})
+
+describe('pelo dia da semana', () => {
+  const comDia = (id: number, letra: string, dia: string): Rotina => ({
+    ...rotina(id, letra),
+    diaSemana: dia,
+  })
+  const SEMANA = [
+    comDia(1, 'A', 'Segunda'),
+    comDia(2, 'B', 'Terça'),
+    comDia(3, 'C', 'Quarta'),
+    comDia(4, 'D', 'Quinta'),
+    comDia(5, 'E', 'Sexta'),
+    comDia(6, 'F', 'Sábado'),
+  ]
+  // 2026-12-05 sábado, 06 domingo, 07 segunda, 08 terça
+  it('mostra a rotina do dia, não a próxima do rodízio', () => {
+    const sessoes = [sessao(10, 1, '2026-12-07', true)]
+    expect(escolherTreino(SEMANA, sessoes, new Map(), '2026-12-08').rotina?.letra).toBe('B')
+  })
+
+  it('treinar no sábado não empurra a segunda', () => {
+    const sessoes = [sessao(11, 6, '2026-12-05', true), sessao(10, 5, '2026-12-04', true)]
+    expect(escolherTreino(SEMANA, sessoes, new Map(), '2026-12-07').rotina?.letra).toBe('A')
+  })
+
+  it('no sábado aparece o treino de sábado', () => {
+    expect(escolherTreino(SEMANA, [], new Map(), '2026-12-05').rotina?.letra).toBe('F')
+  })
+
+  it('domingo sem rotina é descanso', () => {
+    const r = escolherTreino(SEMANA, [], new Map(), '2026-12-06')
+    expect(r.rotina).toBeNull()
+    expect(r.descanso).toBe(true)
+  })
+
+  it('treino escolhido na mão hoje continua valendo', () => {
+    const sessoes = [sessao(12, 4, '2026-12-08')]
+    const r = escolherTreino(SEMANA, sessoes, new Map([[12, 2]]), '2026-12-08')
+    expect(r.rotina?.letra).toBe('D')
+  })
+
+  it('reconhece "segunda-feira" e sem acento', () => {
+    expect(indiceDoDia('segunda-feira')).toBe(1)
+    expect(indiceDoDia('Sabado')).toBe(6)
+    expect(indiceDoDia('Sábado (opcional)')).toBe(6)
+    expect(indiceDoDia('')).toBeNull()
   })
 })

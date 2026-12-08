@@ -108,7 +108,11 @@ export default function Hoje() {
   }
 
   async function abrirTreino() {
-    if (!treino?.rotina?.id) return
+    if (!treino?.rotina?.id) {
+      // dia de descanso: abre a lista para escolher um treino na mão, se quiser
+      if (treino?.descanso) navigate('/fitness/treinos')
+      return
+    }
     const sessao = await getOrCriarSessaoHoje(treino.rotina.id)
     navigate(`/sessao/${sessao.id}`)
   }
@@ -245,6 +249,13 @@ export default function Hoje() {
                     ? 'em andamento'
                     : 'não iniciado'}
               </span>
+            </>
+          ) : treino?.descanso ? (
+            <>
+              <div className={s.destaque} style={{ fontSize: 17 }}>
+                Descanso
+              </div>
+              <div className={s.vazio}>Hoje não tem treino. Toque para escolher um, se quiser.</div>
             </>
           ) : (
             <>
