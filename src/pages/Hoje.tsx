@@ -226,7 +226,11 @@ export default function Hoje() {
               <div className={s.destaque} style={{ fontSize: 17, lineHeight: 1.3 }}>
                 {partesDoNome(treino.rotina.nome).curto}
               </div>
-              <div className={s.detalhe}>{partesDoNome(treino.rotina.nome).detalhe}</div>
+              <div className={s.detalhe}>
+                {[treino.rotina.diaSemana, partesDoNome(treino.rotina.nome).detalhe]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </div>
               <div className={s.barra}>
                 <div
                   className={`${s.fatia} ${s.feito}`}

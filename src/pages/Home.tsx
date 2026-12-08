@@ -173,7 +173,9 @@ export default function Home() {
                 {partesDoNome(rotina.nome).curto}
                 {rotina.id === proximaId && <span className={styles.selo}>atual</span>}
               </div>
-              <div className={styles.itemNome}>{partesDoNome(rotina.nome).detalhe}</div>
+              <div className={styles.itemNome}>
+                {[rotina.diaSemana, partesDoNome(rotina.nome).detalhe].filter(Boolean).join(' · ')}
+              </div>
             </button>
           </li>
         ))}
