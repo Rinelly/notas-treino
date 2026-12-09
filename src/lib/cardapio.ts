@@ -37,8 +37,6 @@ export interface Plano {
   restricoes: string[]
   intro: string
   refeicoes: Refeicao[]
-  pontos: { titulo: string; texto: string }[]
-  rodape: string
 }
 
 /** plano: uma opção inteira · trocas: itens de opções diferentes */

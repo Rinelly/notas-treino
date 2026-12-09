@@ -45,18 +45,6 @@ export default function PlanoView({ plano }: { plano: Plano }) {
           </details>
         )
       })}
-
-      <section className={s.pontos}>
-        <h2>Pontos de atenção</h2>
-        <ul>
-          {plano.pontos.map((p) => (
-            <li key={p.titulo}>
-              <b>{p.titulo}:</b> {p.texto}
-            </li>
-          ))}
-        </ul>
-        <p className={s.rodape}>{plano.rodape}</p>
-      </section>
     </div>
   )
 }

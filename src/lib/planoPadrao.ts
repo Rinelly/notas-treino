@@ -142,23 +142,4 @@ export const PLANO_PADRAO: Plano = {
       ],
     },
   ],
-  pontos: [
-    {
-      titulo: 'Trocas',
-      texto:
-        'Ao combinar itens de opções diferentes, some os números entre parênteses. Para seguir no déficit, mantenha a refeição perto da faixa do cabeçalho.',
-    },
-    { titulo: 'Azeite', texto: '1 col. de sopa por refeição principal, já incluída nas calorias. Meça com a colher em vez de despejar direto da garrafa.' },
-    { titulo: 'Medidas caseiras', texto: '1 col. sopa de arroz ≈ 25 g · 1 concha de feijão ≈ 100 g. Uma balança de cozinha ajuda nas primeiras semanas.' },
-    { titulo: 'Livres', texto: 'Salada de folhas, tomate, pepino, café e chás sem açúcar, água à vontade.' },
-    { titulo: 'Macarrão sem glúten', texto: 'Confira se o rótulo traz só farinha de arroz ou de milho, sem açúcar e sem aditivos.' },
-    { titulo: 'Purês', texto: 'De banana-da-terra ou macaxeira, sempre sem leite e sem manteiga.' },
-    { titulo: 'Peixe', texto: 'Filé de tilápia fresco ou congelado sem tempero, sem empanar.' },
-    { titulo: 'Carnes', texto: 'Sobrecoxa sem pele, pernil sem a capa de gordura, carne moída e de panela magras.' },
-    { titulo: 'Glúten escondido', texto: 'Temperos prontos, caldos em cubo, shoyu e embutidos costumam ter. Use alho, cebola, cheiro-verde, cominho, colorau e limão.' },
-    { titulo: 'Cálcio', texto: 'Sem laticínios e com poucas verduras escuras, vale perguntar ao nutricionista se precisa de ajuste.' },
-    { titulo: 'Saciedade', texto: 'Mantenha a proteína em todas as refeições, ela segura a fome no déficit.' },
-  ],
-  rodape:
-    'Horários e quantidades sugeridos como ponto de partida. Leve este plano à consulta para o nutricionista ajustar as porções ao seu peso, rotina e objetivo.',
 }
