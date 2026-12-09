@@ -261,7 +261,8 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--bg-elevated);
-  overflow: hidden;
+  /* clip e não hidden: hidden quebraria o sticky do total das trocas */
+  overflow: clip;
 }
 
 .pulada {
@@ -776,5 +777,99 @@
   .tabela td {
     padding-left: 10px;
     padding-right: 10px;
+  }
+}
+
+/* ---------- kcal de cada item e trocas ---------- */
+
+.kcalItem {
+  color: var(--accent-strong);
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+}
+
+.botoes.tres {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  .secundario {
+    padding: 6px 8px;
+    line-height: 1.25;
+  }
+}
+
+.trocas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+.trocasTopo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 8px;
+
+  b {
+    font-size: 14px;
+  }
+}
+
+.listaItens {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.itemTroca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13.5px;
+  text-align: left;
+}
+
+.caixa {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.escolhida .caixa {
+  border: none;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* total e Salvar das trocas ficam à vista enquanto a lista rola */
+.fixoEmbaixo {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 0 -14px -14px;
+  padding: 10px 14px 14px;
+  background: var(--bg-elevated);
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 700px) {
+  /* no celular, acima da barra de abas */
+  .fixoEmbaixo {
+    bottom: calc(68px + env(safe-area-inset-bottom));
   }
 }

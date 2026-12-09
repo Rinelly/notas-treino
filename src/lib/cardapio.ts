@@ -5,10 +5,19 @@
    qual é a refeição da vez, como fica a semana.
    ========================================================= */
 
+/** um alimento da opção, com as kcal dele (os números entre parênteses do PDF) */
+export interface Item {
+  nome: string
+  kcal: number
+}
+
 export interface Opcao {
   /** fica gravado em cada registro: não renomear um id que já existe */
   id: string
+  itens: Item[]
+  /** os itens em texto corrido, como no PDF */
   descricao: string
+  /** a soma dos itens */
   kcal: number
 }
 
@@ -32,7 +41,8 @@ export interface Plano {
   rodape: string
 }
 
-export type TipoRegistro = 'plano' | 'outro' | 'pulei'
+/** plano: uma opção inteira · trocas: itens de opções diferentes */
+export type TipoRegistro = 'plano' | 'trocas' | 'outro' | 'pulei'
 
 export interface RegistroRefeicao {
   data: string
@@ -42,6 +52,8 @@ export interface RegistroRefeicao {
   /** cópia do texto do dia: o histórico não muda quando o plano mudar */
   descricao: string
   kcal: number
+  /** cópia dos itens, quando veio do plano ou de trocas */
+  itens?: Item[] | null
 }
 
 export interface RegistroAgua {
@@ -116,6 +128,54 @@ export function fmtLitros(ml: number): string {
   return `${String(l).replace('.', ',')} L`
 }
 
+/* ---------- itens e trocas ---------- */
+
+export function descricaoDosItens(itens: Item[]): string {
+  return itens.map((i) => i.nome).join(' + ')
+}
+
+export function somaItens(itens: Item[]): number {
+  return itens.reduce((a, i) => a + i.kcal, 0)
+}
+
+/** monta a opção a partir dos itens: texto e total saem deles, nunca desencontram */
+export function opcao(id: string, itens: Item[]): Opcao {
+  return { id, itens, descricao: descricaoDosItens(itens), kcal: somaItens(itens) }
+}
+
+const chaveItem = (i: Item) => `${i.nome}|${i.kcal}`
+
+/**
+ * Todos os alimentos que aparecem nas opções de uma refeição, sem
+ * repetir (o azeite está em quase todas), na ordem em que aparecem.
+ * É o cardápio de onde saem as trocas.
+ */
+export function itensDaRefeicao(r: Refeicao): Item[] {
+  const vistos = new Set<string>()
+  const saida: Item[] = []
+  for (const o of r.opcoes) {
+    for (const i of o.itens) {
+      const k = chaveItem(i)
+      if (!vistos.has(k)) {
+        vistos.add(k)
+        saida.push(i)
+      }
+    }
+  }
+  return saida
+}
+
+/** os itens já marcados numa refeição registrada, para reabrir as trocas */
+export function itensDoRegistro(reg: RegistroRefeicao | undefined, r: Refeicao): Item[] {
+  if (!reg || reg.tipo === 'pulei' || reg.tipo === 'outro') return []
+  if (reg.itens?.length) return reg.itens
+  return r.opcoes.find((o) => o.id === reg.opcaoId)?.itens ?? []
+}
+
+export function mesmoItem(a: Item, b: Item): boolean {
+  return chaveItem(a) === chaveItem(b)
+}
+
 /* ---------- registros a partir de uma escolha ---------- */
 
 export function registroDaOpcao(data: string, refeicao: Refeicao, opcao: Opcao): RegistroRefeicao {
@@ -126,6 +186,27 @@ export function registroDaOpcao(data: string, refeicao: Refeicao, opcao: Opcao):
     opcaoId: opcao.id,
     descricao: opcao.descricao,
     kcal: opcao.kcal,
+    itens: opcao.itens,
+  }
+}
+
+/**
+ * Refeição montada com trocas. Se os itens escolhidos forem
+ * exatamente os de uma opção, ela vira essa opção: não há troca.
+ */
+export function registroTrocas(data: string, refeicao: Refeicao, itens: Item[]): RegistroRefeicao {
+  const igual = refeicao.opcoes.find(
+    (o) => o.itens.length === itens.length && o.itens.every((i) => itens.some((x) => mesmoItem(x, i))),
+  )
+  if (igual) return registroDaOpcao(data, refeicao, igual)
+  return {
+    data,
+    refeicao: refeicao.id,
+    tipo: 'trocas',
+    opcaoId: null,
+    descricao: descricaoDosItens(itens),
+    kcal: somaItens(itens),
+    itens,
   }
 }
 
@@ -142,11 +223,12 @@ export function registroOutro(
     opcaoId: null,
     descricao: descricao.trim(),
     kcal: Math.max(0, Math.round(kcal)),
+    itens: null,
   }
 }
 
 export function registroPulei(data: string, refeicao: Refeicao): RegistroRefeicao {
-  return { data, refeicao: refeicao.id, tipo: 'pulei', opcaoId: null, descricao: '', kcal: 0 }
+  return { data, refeicao: refeicao.id, tipo: 'pulei', opcaoId: null, descricao: '', kcal: 0, itens: null }
 }
 
 /* ---------- histórico ---------- */

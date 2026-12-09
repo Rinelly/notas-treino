@@ -68,7 +68,7 @@ const NUM_OPCAO = new Map(
   PLANO_PADRAO.refeicoes.flatMap((r) => r.opcoes.map((o, i) => [o.id, i + 1] as const)),
 )
 const ORDEM_REFEICAO = new Map(PLANO_PADRAO.refeicoes.map((r, i) => [r.id, i]))
-const TIPO = { plano: 'do plano', outro: 'fora do plano', pulei: 'pulei' } as const
+const TIPO = { plano: 'do plano', trocas: 'com trocas', outro: 'fora do plano', pulei: 'pulei' } as const
 
 const COLUNAS_REFEICOES: Coluna<RegistroRefeicao>[] = [
   { cabecalho: 'Data', valor: (r) => r.data },

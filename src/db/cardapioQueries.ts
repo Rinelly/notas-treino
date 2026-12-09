@@ -9,7 +9,7 @@
    tocando ao mesmo tempo viram duas linhas, nunca uma conta perdida.
    ========================================================= */
 
-import type { Plano, RegistroAgua, RegistroRefeicao, TipoRegistro } from '../lib/cardapio'
+import type { Item, Plano, RegistroAgua, RegistroRefeicao, TipoRegistro } from '../lib/cardapio'
 import { PLANO_PADRAO } from '../lib/planoPadrao'
 import { supabase, uid } from '../lib/supabase'
 
@@ -20,6 +20,7 @@ type RefeicaoRow = {
   opcao_id: string | null
   descricao: string | null
   kcal: number
+  itens: Item[] | null
 }
 
 type AguaRow = { id: number; data: string; ml: number; criado_em: string }
@@ -36,6 +37,7 @@ const paraRefeicao = (r: RefeicaoRow): RegistroRefeicao => ({
   opcaoId: r.opcao_id,
   descricao: r.descricao ?? '',
   kcal: r.kcal ?? 0,
+  itens: r.itens ?? null,
 })
 
 const paraAgua = (r: AguaRow): RegistroAgua => ({
@@ -50,7 +52,9 @@ export async function getPlano(): Promise<Plano> {
   const row = checar(
     await supabase.from('cardapio_plano').select('plano').maybeSingle(),
   ) as { plano: Plano } | null
-  return row?.plano ? { ...PLANO_PADRAO, ...row.plano } : PLANO_PADRAO
+  // um plano salvo no formato antigo (opções sem itens) não serve mais
+  const ok = row?.plano?.refeicoes?.every((r) => r.opcoes.every((o) => Array.isArray(o.itens)))
+  return row?.plano && ok ? { ...PLANO_PADRAO, ...row.plano } : PLANO_PADRAO
 }
 
 /** o PostgREST devolve no máximo 1000 linhas por vez; a exportação passa disso */
@@ -64,7 +68,7 @@ export async function getRefeicoes(de: string, ate: string): Promise<RegistroRef
       (checar(
         await supabase
           .from('refeicoes_dia')
-          .select('data, refeicao, tipo, opcao_id, descricao, kcal')
+          .select('data, refeicao, tipo, opcao_id, descricao, kcal, itens')
           .gte('data', de)
           .lte('data', ate)
           .order('data', { ascending: true })
@@ -87,6 +91,7 @@ export async function salvarRefeicao(r: RegistroRefeicao): Promise<void> {
         opcao_id: r.opcaoId,
         descricao: r.descricao,
         kcal: r.kcal,
+        itens: r.itens ?? null,
       },
       { onConflict: 'user_id,data,refeicao' },
     ),

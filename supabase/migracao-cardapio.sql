@@ -85,3 +85,17 @@ select tablename, rowsecurity
 from pg_tables
 where schemaname = 'public'
   and tablename in ('cardapio_plano', 'refeicoes_dia', 'agua_registros');
+
+-- =========================================================
+-- 09/12/2026 — plano com kcal por item
+--
+-- itens:  cópia dos alimentos da refeição, cada um com suas kcal
+--         ([{"nome": "Cuscuz de milho 120 g", "kcal": 135}, ...]).
+-- trocas: refeição montada com itens de opções diferentes.
+-- =========================================================
+
+alter table public.refeicoes_dia add column if not exists itens jsonb;
+
+alter table public.refeicoes_dia drop constraint if exists refeicoes_dia_tipo_check;
+alter table public.refeicoes_dia add constraint refeicoes_dia_tipo_check
+  check (tipo in ('plano', 'trocas', 'outro', 'pulei'));

@@ -2,12 +2,19 @@ import { useState } from 'react'
 import {
   faixaDaRefeicao,
   fmtKcal,
+  itensDaRefeicao,
+  itensDoRegistro,
+  mesmoItem,
   registroDaOpcao,
   registroOutro,
   registroPulei,
+  registroTrocas,
+  somaItens,
+  type Item,
   type RegistroRefeicao,
   type Refeicao,
 } from '../lib/cardapio'
+import ItensTexto from './ItensTexto'
 import s from './Cardapio.module.scss'
 
 interface Props {
@@ -50,6 +57,8 @@ export default function CartaoRefeicao({
   onDesfazer,
 }: Props) {
   const [outra, setOutra] = useState(false)
+  // trocas: null = fechado; lista = os itens marcados
+  const [trocas, setTrocas] = useState<Item[] | null>(null)
   const [texto, setTexto] = useState('')
   const [kcalTexto, setKcalTexto] = useState('')
   const faixa = faixaDaRefeicao(refeicao)
@@ -63,6 +72,27 @@ export default function CartaoRefeicao({
     setOutra(false)
     setTexto('')
     setKcalTexto('')
+  }
+
+  function alternarItem(it: Item) {
+    setTrocas((atual) =>
+      atual == null
+        ? atual
+        : atual.some((x) => mesmoItem(x, it))
+          ? atual.filter((x) => !mesmoItem(x, it))
+          : [...atual, it],
+    )
+  }
+
+  function salvarTrocas() {
+    if (!trocas || trocas.length === 0) return
+    // na ordem em que os itens aparecem na lista, não na ordem dos toques
+    const ordem = itensDaRefeicao(refeicao)
+    const ordenados = [...trocas].sort(
+      (a, b) => ordem.findIndex((x) => mesmoItem(x, a)) - ordem.findIndex((x) => mesmoItem(x, b)),
+    )
+    onRegistrar(registroTrocas(data, refeicao, ordenados))
+    setTrocas(null)
   }
 
   function ajustarKcal(valor: string) {
@@ -82,9 +112,11 @@ export default function CartaoRefeicao({
   const subtitulo =
     registro?.tipo === 'plano' && indice >= 0
       ? `Opção ${indice + 1}`
-      : registro?.tipo === 'outro'
-        ? 'Fora do plano'
-        : null
+      : registro?.tipo === 'trocas'
+        ? 'Com trocas'
+        : registro?.tipo === 'outro'
+          ? 'Fora do plano'
+          : null
 
   return (
     <section
@@ -121,6 +153,7 @@ export default function CartaoRefeicao({
 
       {aberta && (
         <div className={s.corpo}>
+          {!trocas && (
           <div className={s.opcoes}>
             {refeicao.opcoes.map((o, i) => {
               const escolhida = registro?.opcaoId === o.id
@@ -133,14 +166,17 @@ export default function CartaoRefeicao({
                   onClick={() => onRegistrar(registroDaOpcao(data, refeicao, o))}
                 >
                   <span className={s.opcaoNum}>{i + 1}</span>
-                  <span className={s.opcaoTexto}>{o.descricao}</span>
+                  <span className={s.opcaoTexto}>
+                    <ItensTexto itens={o.itens} />
+                  </span>
                   <b className={s.opcaoKcal}>{o.kcal}</b>
                 </button>
               )
             })}
           </div>
+          )}
 
-          {registro && registro.tipo !== 'pulei' && (
+          {!trocas && registro && registro.tipo !== 'pulei' && (
             <label className={s.ajuste}>
               kcal desta refeição
               <input
@@ -158,7 +194,45 @@ export default function CartaoRefeicao({
             </label>
           )}
 
-          {outra ? (
+          {trocas ? (
+            <div className={s.trocas}>
+              <div className={s.trocasTopo}>
+                <b>Monte com itens de qualquer opção</b>
+                <span className={s.sub}>
+                  {fmtKcal(somaItens(trocas))} kcal
+                  {faixa && ` · faixa ~${faixa[0]}–${faixa[1]}`}
+                </span>
+              </div>
+              <div className={s.listaItens}>
+                {itensDaRefeicao(refeicao).map((it) => {
+                  const marcado = trocas.some((x) => mesmoItem(x, it))
+                  return (
+                    <button
+                      key={`${it.nome}|${it.kcal}`}
+                      type="button"
+                      className={`${s.itemTroca} ${marcado ? s.escolhida : ''}`}
+                      aria-pressed={marcado}
+                      onClick={() => alternarItem(it)}
+                    >
+                      <span className={s.caixa} aria-hidden="true">
+                        {marcado ? '✓' : ''}
+                      </span>
+                      <span className={s.opcaoTexto}>{it.nome}</span>
+                      <b className={s.opcaoKcal}>{it.kcal}</b>
+                    </button>
+                  )
+                })}
+              </div>
+              <div className={`${s.botoes} ${s.fixoEmbaixo}`}>
+                <button type="button" className={s.principal} disabled={trocas.length === 0} onClick={salvarTrocas}>
+                  Salvar · {fmtKcal(somaItens(trocas))} kcal
+                </button>
+                <button type="button" className={s.secundario} onClick={() => setTrocas(null)}>
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          ) : outra ? (
             <form className={s.formOutra} onSubmit={salvarOutra}>
               <label>
                 O que você comeu
@@ -191,7 +265,17 @@ export default function CartaoRefeicao({
               </div>
             </form>
           ) : (
-            <div className={s.botoes}>
+            <div className={`${s.botoes} ${s.tres}`}>
+              <button
+                type="button"
+                className={`${s.secundario} ${registro?.tipo === 'trocas' ? s.ativo : ''}`}
+                onClick={() => {
+                  setOutra(false)
+                  setTrocas(itensDoRegistro(registro, refeicao))
+                }}
+              >
+                Montar com trocas
+              </button>
               <button type="button" className={s.secundario} onClick={() => setOutra(true)}>
                 Comi outra coisa
               </button>

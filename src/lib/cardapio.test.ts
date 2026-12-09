@@ -7,8 +7,11 @@ import {
   garrafasFaltando,
   mediaKcal,
   refeicaoDaVez,
+  itensDaRefeicao,
+  itensDoRegistro,
   registroDaOpcao,
   registroOutro,
+  registroTrocas,
   registroPulei,
   resumirDias,
   totalAgua,
@@ -38,14 +41,63 @@ describe('o plano padrão', () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 
-  // o PDF arredonda a faixa: a combinação mais leve dá 1.475, não 1.480
   it('qualquer combinação fica dentro da faixa e abaixo do teto', () => {
     const faixas = PLANO_PADRAO.refeicoes.map((r) => faixaDaRefeicao(r)!)
     const min = faixas.reduce((a, f) => a + f[0], 0)
     const max = faixas.reduce((a, f) => a + f[1], 0)
-    expect(min).toBeGreaterThanOrEqual(PLANO_PADRAO.faixaKcal[0] - 10)
-    expect(max).toBeLessThanOrEqual(PLANO_PADRAO.faixaKcal[1])
+    expect(min).toBe(PLANO_PADRAO.faixaKcal[0])
+    expect(max).toBe(PLANO_PADRAO.faixaKcal[1])
     expect(max).toBeLessThan(PLANO_PADRAO.tetoKcal)
+  })
+
+  it('a soma dos itens de cada opção bate com o total do PDF', () => {
+    const totais = PLANO_PADRAO.refeicoes.map((r) => r.opcoes.map((o) => o.kcal))
+    expect(totais).toEqual([
+      [418, 425, 435, 395, 405],
+      [160, 180, 130],
+      [480, 460, 500, 525, 480, 485, 465, 490],
+      [170, 125, 135],
+      [430, 445, 445, 465, 400, 450],
+    ])
+  })
+
+  it('mantém os ids das opções que já foram registradas', () => {
+    const ids = PLANO_PADRAO.refeicoes.flatMap((r) => r.opcoes.map((o) => o.id))
+    expect(ids).toEqual(expect.arrayContaining(['cafe-2', 'almoco-5']))
+  })
+})
+
+describe('trocas', () => {
+  it('a lista de itens da refeição não repete o azeite nem a salada', () => {
+    const itens = itensDaRefeicao(almoco)
+    expect(itens.filter((x) => x.nome.startsWith('azeite'))).toHaveLength(1)
+    expect(itens.filter((x) => x.nome === 'salada de folhas à vontade')).toHaveLength(1)
+    expect(itens.filter((x) => x.nome === 'feijão 100 g (1 concha)')).toHaveLength(1)
+  })
+
+  it('soma as kcal dos itens trocados', () => {
+    // arroz e feijão da opção 1 com a tilápia da opção 7
+    const [arroz, feijao, , salada, azeite] = almoco.opcoes[0].itens
+    const tilapia = almoco.opcoes[6].itens[0]
+    const r = registroTrocas(D, almoco, [arroz, feijao, tilapia, salada, azeite])
+    expect(r.tipo).toBe('trocas')
+    expect(r.kcal).toBe(130 + 75 + 190 + 15 + 70)
+    expect(r.descricao).toBe('Arroz branco 100 g (4 col. sopa) + feijão 100 g (1 concha) + Filé de tilápia grelhado 150 g + salada de folhas à vontade + azeite no preparo 1 col. sopa')
+    expect(r.itens).toHaveLength(5)
+  })
+
+  it('escolher exatamente os itens de uma opção registra a opção', () => {
+    const r = registroTrocas(D, almoco, [...almoco.opcoes[1].itens].reverse())
+    expect(r.tipo).toBe('plano')
+    expect(r.opcaoId).toBe('almoco-2')
+  })
+
+  it('reabre as trocas com os itens já marcados', () => {
+    expect(itensDoRegistro(registroDaOpcao(D, cafe, cafe.opcoes[0]), cafe)).toEqual(cafe.opcoes[0].itens)
+    // registro antigo, sem itens gravados: busca pela opção
+    const antigo = { ...registroDaOpcao(D, cafe, cafe.opcoes[1]), itens: undefined }
+    expect(itensDoRegistro(antigo, cafe)).toEqual(cafe.opcoes[1].itens)
+    expect(itensDoRegistro(registroPulei(D, cafe), cafe)).toEqual([])
   })
 })
 
@@ -56,7 +108,7 @@ describe('totais do dia', () => {
       registroPulei(D, lancheManha),
       registroOutro(D, almoco, 'Feijoada light', 610),
     ]
-    expect(totalKcal(regs)).toBe(420 + 610)
+    expect(totalKcal(regs)).toBe(418 + 610)
   })
 
   it('água é a soma dos toques', () => {
@@ -138,11 +190,11 @@ describe('histórico', () => {
   it('preenche os dias vazios e ignora o que está fora da janela', () => {
     expect(dias.map((d) => d.chave)).toEqual(chaves)
     expect(dias[0]).toEqual({ chave: '2026-12-05', kcal: 0, aguaMl: 0, comidas: 0, puladas: 0, registradas: 0 })
-    expect(dias[1]).toMatchObject({ kcal: 900, comidas: 2, puladas: 1, registradas: 3, aguaMl: 3000 })
+    expect(dias[1]).toMatchObject({ kcal: 898, comidas: 2, puladas: 1, registradas: 3, aguaMl: 3000 })
   })
 
   it('a média deixa de fora hoje e os dias sem registro', () => {
-    expect(mediaKcal(dias, D)).toEqual({ media: Math.round((900 + 380) / 2), dias: 2 })
+    expect(mediaKcal(dias, D)).toEqual({ media: Math.round((898 + 430) / 2), dias: 2 })
     expect(mediaKcal([], D)).toEqual({ media: null, dias: 0 })
   })
 

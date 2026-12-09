@@ -1,4 +1,5 @@
 import { faixaDaRefeicao, type Plano } from '../lib/cardapio'
+import ItensTexto from './ItensTexto'
 import s from './Cardapio.module.scss'
 
 /** o plano alimentar para consulta, do jeito que está no PDF */
@@ -34,7 +35,9 @@ export default function PlanoView({ plano }: { plano: Plano }) {
             <ol className={s.listaPlano}>
               {r.opcoes.map((o) => (
                 <li key={o.id}>
-                  <span>{o.descricao}</span>
+                  <span>
+                    <ItensTexto itens={o.itens} />
+                  </span>
                   <b>{o.kcal}</b>
                 </li>
               ))}
