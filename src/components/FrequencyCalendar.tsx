@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { diasTreinadosNoMes } from '../db/queries'
+import { getFaltas } from '../db/faltasQueries'
+import { feriado, textoDaFalta, type Falta } from '../lib/frequencia'
 import styles from './FrequencyCalendar.module.scss'
 
 const nomesMeses = [
@@ -24,12 +26,17 @@ export default function FrequencyCalendar({
   const [mes, setMes] = useState(agora.getMonth())
   const [comProgresso, setComProgresso] = useState<Set<string>>(new Set())
   const [finalizados, setFinalizados] = useState<Set<string>>(new Set())
+  const [faltas, setFaltas] = useState<Map<string, Falta>>(new Map())
 
   useEffect(() => {
     diasTreinadosNoMes(ano, mes).then(({ comProgresso, finalizados }) => {
       setComProgresso(comProgresso)
       setFinalizados(finalizados)
     })
+    const fim = new Date(ano, mes + 1, 0).getDate()
+    getFaltas(`${ano}-${pad(mes + 1)}-01`, `${ano}-${pad(mes + 1)}-${pad(fim)}`)
+      .then(setFaltas)
+      .catch(() => setFaltas(new Map()))
   }, [ano, mes, recarregar])
 
   function mesAnterior() {
@@ -90,15 +97,20 @@ export default function FrequencyCalendar({
           const finalizado = finalizados.has(dataStr)
           const ehHoje = ehMesAtual && dataStr === hojeStr
 
+          const nomeFeriado = feriado(dataStr)
+          const falta = treinado ? undefined : faltas.get(dataStr)
           const classes = [styles.dia]
           if (treinado) classes.push(styles.treinado)
+          if (falta) classes.push(styles.falta)
+          if (nomeFeriado) classes.push(styles.feriado)
           if (ehHoje) classes.push(styles.hoje)
+          const dica = nomeFeriado ?? (falta ? `faltou: ${textoDaFalta(falta)}` : undefined)
 
           // dia futuro não tem treino pra registrar
           const futuro = dataStr > hojeStr
           if (!aoEscolherDia || futuro) {
             return (
-              <div key={i} className={classes.join(' ')}>
+              <div key={i} className={classes.join(' ')} title={dica}>
                 {dia}
                 {finalizado && <span className={styles.marca}>✓</span>}
               </div>
@@ -112,13 +124,26 @@ export default function FrequencyCalendar({
               type="button"
               className={classes.join(' ')}
               onClick={() => aoEscolherDia(dataStr)}
-              aria-label={`Treinos de ${dia}/${pad(mes + 1)}`}
+              title={dica}
+              aria-label={`Treinos de ${dia}/${pad(mes + 1)}${dica ? ` (${dica})` : ''}`}
             >
               {dia}
               {finalizado && <span className={styles.marca}>✓</span>}
             </button>
           )
         })}
+      </div>
+
+      <div className={styles.legenda} aria-hidden="true">
+        <span>
+          <i className={styles.legTreino} /> treinou
+        </span>
+        <span>
+          <i className={styles.legFalta} /> falta com motivo
+        </span>
+        <span>
+          <i className={styles.legFeriado} /> feriado
+        </span>
       </div>
     </div>
   )

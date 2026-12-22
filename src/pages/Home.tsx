@@ -11,6 +11,9 @@ import {
 } from '../db/queries'
 import type { Rotina, Sessao } from '../types'
 import FrequencyCalendar from '../components/FrequencyCalendar'
+import EscolherMotivo from '../components/EscolherMotivo'
+import { apagarFalta, getFaltas, salvarFalta } from '../db/faltasQueries'
+import { diaPossivel, feriado, textoDaFalta, type Falta } from '../lib/frequencia'
 import styles from './Home.module.scss'
 import { partesDoNome } from '../lib/nomeTreino'
 
@@ -35,6 +38,7 @@ interface UltimoTreino {
 type DiaAberto = {
   data: string
   existentes: { sessao: Sessao; rotina: Rotina }[]
+  falta: Falta | null
 }
 
 export default function Home() {
@@ -45,6 +49,8 @@ export default function Home() {
   const [diaAberto, setDiaAberto] = useState<DiaAberto | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const [trocandoMotivo, setTrocandoMotivo] = useState(false)
+  const [recarregarCalendario, setRecarregarCalendario] = useState(0)
 
   useEffect(() => {
     // getRotinas já vem na ordem do rodízio, com a letra
@@ -62,13 +68,43 @@ export default function Home() {
     setErro(null)
     setOcupado(true)
     try {
-      setDiaAberto({ data, existentes: await sessoesDoDia(data) })
+      const [existentes, faltas] = await Promise.all([
+        sessoesDoDia(data),
+        getFaltas(data, data).catch(() => new Map<string, Falta>()),
+      ])
+      setDiaAberto({ data, existentes, falta: faltas.get(data) ?? null })
+      setTrocandoMotivo(false)
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e))
     } finally {
       setOcupado(false)
     }
   }, [])
+
+  async function registrarFalta(f: Falta) {
+    if (!diaAberto) return
+    setErro(null)
+    try {
+      await salvarFalta(f)
+      setDiaAberto({ ...diaAberto, falta: f })
+      setTrocandoMotivo(false)
+      setRecarregarCalendario((n) => n + 1)
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e))
+    }
+  }
+
+  async function removerFalta() {
+    if (!diaAberto) return
+    setErro(null)
+    try {
+      await apagarFalta(diaAberto.data)
+      setDiaAberto({ ...diaAberto, falta: null })
+      setRecarregarCalendario((n) => n + 1)
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e))
+    }
+  }
 
   /** registra (ou reabre) o treino escolhido naquele dia */
   async function registrarNoDia(rotinaId: number) {
@@ -102,7 +138,7 @@ export default function Home() {
         </button>
       )}
 
-      <FrequencyCalendar aoEscolherDia={(d) => void escolherDia(d)} />
+      <FrequencyCalendar aoEscolherDia={(d) => void escolherDia(d)} recarregar={recarregarCalendario} />
 
       {diaAberto && (
         <div className={styles.painelDia}>
@@ -156,6 +192,45 @@ export default function Home() {
                 </li>
               ))}
           </ul>
+
+          {/* faltou? só faz sentido em dia sem treino registrado */}
+          {diaAberto.existentes.length === 0 && (
+            <div className={styles.falta}>
+              {feriado(diaAberto.data) ? (
+                <p className={styles.painelDica}>
+                  Feriado ({feriado(diaAberto.data)}): não conta como falta.
+                </p>
+              ) : diaAberto.falta && !trocandoMotivo ? (
+                <div className={styles.faltaAtual}>
+                  <span>
+                    Faltou: <b>{textoDaFalta(diaAberto.falta)}</b>
+                  </span>
+                  <span className={styles.faltaAcoes}>
+                    <button type="button" className={styles.fechar} onClick={() => setTrocandoMotivo(true)}>
+                      trocar
+                    </button>
+                    <button type="button" className={styles.fechar} onClick={() => void removerFalta()}>
+                      apagar
+                    </button>
+                  </span>
+                </div>
+              ) : (
+                <>
+                  <p className={styles.painelDica}>
+                    {diaPossivel(diaAberto.data)
+                      ? 'Ou faltou? Qual foi o motivo:'
+                      : 'Fim de semana não conta como falta, mas dá para anotar o motivo:'}
+                  </p>
+                  <EscolherMotivo
+                    data={diaAberto.data}
+                    atual={diaAberto.falta}
+                    onEscolher={(f) => void registrarFalta(f)}
+                    onCancelar={trocandoMotivo ? () => setTrocandoMotivo(false) : undefined}
+                  />
+                </>
+              )}
+            </div>
+          )}
 
           {erro && <div className={styles.erro}>{erro}</div>}
         </div>

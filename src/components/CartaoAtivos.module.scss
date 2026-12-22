@@ -1,0 +1,120 @@
+/* segue o desenho dos cartões do Hoje (Hoje.module.scss) */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+}
+
+.rotulo {
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.destaque {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+
+  small {
+    font-size: 14px;
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+}
+
+.barra {
+  height: 8px;
+  margin: 8px 0 4px;
+  background: var(--bg-elevated-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.cheio {
+  height: 100%;
+  background: var(--accent);
+}
+
+.detalhe {
+  color: var(--text-muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+
+  b {
+    color: var(--text);
+  }
+}
+
+.hoje {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated-2);
+  font-size: 13px;
+}
+
+.acoes {
+  display: flex;
+  gap: 12px;
+}
+
+.link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent-strong);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.naoVou {
+  align-self: flex-start;
+  margin-top: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--accent);
+  }
+}
+
+.motivos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.pergunta {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.erro {
+  color: var(--danger);
+  font-size: 12.5px;
+}

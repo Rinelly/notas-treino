@@ -111,3 +111,52 @@
     outline-offset: 2px;
   }
 }
+
+/* falta registrada: anel tracejado na cor de "trabalho" (âmbar) */
+.falta {
+  box-shadow: inset 0 0 0 1.5px var(--cor-trabalho);
+  color: var(--cor-trabalho);
+}
+
+/* feriado: não conta, e fica apagado com um traço embaixo */
+.feriado {
+  color: var(--text-subtle);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+  color: var(--text-muted);
+  font-size: 11px;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+}
+
+.legTreino {
+  background: var(--accent-bg);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.legFalta {
+  box-shadow: inset 0 0 0 1.5px var(--cor-trabalho);
+}
+
+.legFeriado {
+  border-bottom: 1.5px dotted var(--text-subtle);
+  border-radius: 0 !important;
+  height: 6px !important;
+}

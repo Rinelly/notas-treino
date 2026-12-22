@@ -219,3 +219,26 @@
     padding-right: 14px;
   }
 }
+
+/* faltou nesse dia: o motivo, no painel do dia */
+.falta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.faltaAtual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13.5px;
+}
+
+.faltaAcoes {
+  display: flex;
+  gap: 12px;
+}

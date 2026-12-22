@@ -311,7 +311,27 @@ export async function diasTreinadosNoMes(ano: number, mesIndice0: number) {
   const primeiro = `${ano}-${String(mesIndice0 + 1).padStart(2, "0")}-01`;
   const fimMes = new Date(ano, mesIndice0 + 1, 0).getDate();
   const ultimo = `${ano}-${String(mesIndice0 + 1).padStart(2, "0")}-${String(fimMes).padStart(2, "0")}`;
+  return diasTreinadosEntre(primeiro, ultimo);
+}
 
+/** o primeiro dia com treino de verdade (algum exercício marcado), ou null */
+export async function primeiroDiaTreinado(): Promise<string | null> {
+  const rows = checar(
+    await supabase
+      .from("sessoes")
+      .select("data, execucoes!inner(id)")
+      .eq("execucoes.concluido", true)
+      .order("data", { ascending: true })
+      .limit(1),
+  ) as { data: string }[] | null;
+  return rows?.[0]?.data ?? null;
+}
+
+/**
+ * Dias com treino entre duas datas. "Treinou" = a sessão tem ao
+ * menos um exercício marcado: sessão aberta e vazia não conta.
+ */
+export async function diasTreinadosEntre(primeiro: string, ultimo: string) {
   const sessoes =
     (checar(
       await supabase
@@ -328,18 +348,30 @@ export async function diasTreinadosNoMes(ano: number, mesIndice0: number) {
     return { comProgresso: new Set<string>(), finalizados };
 
   const dataPorSessaoId = new Map(sessoes.map((s) => [s.id, s.data]));
-  const execs =
-    (checar(
-      await supabase
-        .from("execucoes")
-        .select("sessao_id")
-        .in("sessao_id", [...dataPorSessaoId.keys()])
-        .eq("concluido", true),
-    ) as { sessao_id: number }[] | null) ?? [];
-
-  const comProgresso = new Set(
-    execs.map((e) => dataPorSessaoId.get(e.sessao_id)!).filter(Boolean),
-  );
+  const comProgresso = new Set<string>();
+  // um ano inteiro passa de mil exercícios marcados, o teto de uma
+  // resposta do PostgREST: vai em páginas, e em lotes de sessões
+  const ids = [...dataPorSessaoId.keys()];
+  for (let l = 0; l < ids.length; l += 150) {
+    const lote = ids.slice(l, l + 150);
+    for (let inicio = 0; ; inicio += 1000) {
+      const execs =
+        (checar(
+          await supabase
+            .from("execucoes")
+            .select("sessao_id")
+            .in("sessao_id", lote)
+            .eq("concluido", true)
+            .order("id", { ascending: true })
+            .range(inicio, inicio + 999),
+        ) as { sessao_id: number }[] | null) ?? [];
+      for (const e of execs) {
+        const d = dataPorSessaoId.get(e.sessao_id);
+        if (d) comProgresso.add(d);
+      }
+      if (execs.length < 1000) break;
+    }
+  }
 
   return { comProgresso, finalizados };
 }

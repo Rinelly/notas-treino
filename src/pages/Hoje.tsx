@@ -24,6 +24,7 @@ import { mesMini, nomeDoMes } from '../lib/mesMini'
 import { partesDoNome } from '../lib/nomeTreino'
 import { useDiaAtual } from '../lib/useDiaAtual'
 import CartoesHoje from '../cardapio/CartoesHoje'
+import CartaoAtivos from '../components/CartaoAtivos'
 import s from './Hoje.module.scss'
 
 /** quantos dias para trás a sequência e a média olham */
@@ -342,6 +343,9 @@ export default function Hoje() {
           {erroAcademia && <div className={s.erroLinha}>{erroAcademia}</div>}
         </div>
       </div>
+
+      {/* ---------- dias ativos no ano, e o motivo da falta de hoje ---------- */}
+      <CartaoAtivos />
 
       {/* ---------- miniatura do mês: a frequência numa olhada ---------- */}
       <button type="button" className={s.card} onClick={() => navigate('/fitness/treinos')}>
