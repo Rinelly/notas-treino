@@ -7,6 +7,7 @@ import {
   rotuloGrupo,
   rotuloOrigem,
   separarTarefas,
+  tituloDoDia,
   somarDias,
 } from './agenda'
 import type { Tarefa } from './tipos'
@@ -72,6 +73,12 @@ describe('rótulos', () => {
     expect(rotuloDestino(HOJE, HOJE)).toBe('hoje')
     expect(rotuloDestino('2026-12-23', HOJE)).toBe('amanhã, quarta, 23 de dez')
     expect(rotuloDestino('2026-12-29', HOJE)).toBe('terça, 29 de dez')
+  })
+
+  it('título do bloco conforme o dia escolhido', () => {
+    expect(tituloDoDia(HOJE, HOJE)).toBe('hoje')
+    expect(tituloDoDia('2026-12-23', HOJE)).toBe('amanhã')
+    expect(tituloDoDia('2026-12-25', HOJE)).toBe('sex, 25')
   })
 
   it('virada de mês e de ano', () => {

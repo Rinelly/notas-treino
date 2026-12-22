@@ -177,7 +177,7 @@ export default function Foco() {
         </section>
 
         {/* ---------- tarefas ---------- */}
-        <BlocoTarefas titulo="Tarefas de hoje" />
+        <BlocoTarefas nome="Tarefas" />
       </div>
 
       {/* ---------- anotações ---------- */}

@@ -1,5 +1,11 @@
 /* =========================================================
-   BlocoTarefas — as tarefas de hoje e as dos próximos dias
+   BlocoTarefas — as tarefas de um dia, e os próximos dias
+
+   As pílulas Hoje · Amanhã · Escolher data são abas: mudam o dia
+   que a lista mostra, e a tarefa criada vai para esse dia. (Numa
+   primeira versão elas só escolhiam o dia da tarefa nova e a lista
+   continuava em hoje — parecia que as tarefas de hoje tinham ido
+   para amanhã.)
 
    Usado no Pomodoro (todas as tarefas) e nas sub-abas Estudo e
    Trabalho (só as daquele tipo, e toda tarefa nova já nasce dele).
@@ -7,27 +13,28 @@
 
 import { useEffect, useState } from 'react'
 import { hojeChave } from '../lib/datas'
-import { agruparPorDia, atrasada, rotuloDestino, rotuloGrupo, rotuloOrigem, somarDias } from './agenda'
+import { agruparPorDia, atrasada, rotuloGrupo, rotuloOrigem, somarDias, tituloDoDia } from './agenda'
 import { useFocoContexto } from './FocoContexto'
 import type { TipoTarefa } from './tipos'
 import s from '../pages/Foco.module.scss'
 import a from './Tarefas.module.scss'
 
 interface Props {
-  titulo: string
+  /** começo do título: "Tarefas" vira "Tarefas de hoje", "Tarefas de amanhã"… */
+  nome: string
   /** só as tarefas deste tipo; sem ele, todas, com o seletor de tipo */
   tipo?: TipoTarefa
   placeholder?: string
 }
 
-export default function BlocoTarefas({ titulo, tipo, placeholder = 'No que você vai trabalhar?' }: Props) {
+export default function BlocoTarefas({ nome, tipo, placeholder = 'No que você vai trabalhar?' }: Props) {
   const { f } = useFocoContexto()
   const hoje = hojeChave()
   const amanha = somarDias(hoje, 1)
 
   const [texto, setTexto] = useState('')
   const [tipoNovo, setTipoNovo] = useState<TipoTarefa>(tipo ?? f.config.ultimoTipo)
-  const [destino, setDestino] = useState(hoje)
+  const [diaEscolhido, setDiaEscolhido] = useState(hoje)
   const [verFuturas, setVerFuturas] = useState(false)
   const [abertaId, setAbertaId] = useState<string | null>(null)
 
@@ -35,34 +42,60 @@ export default function BlocoTarefas({ titulo, tipo, placeholder = 'No que você
     if (!tipo) setTipoNovo(f.config.ultimoTipo)
   }, [tipo, f.config.ultimoTipo])
 
-  // virou o dia: o destino que era "hoje" passa a ser o novo hoje
-  const destinoValido = destino < hoje ? hoje : destino
+  // virou o dia com a tela aberta: um dia que passou volta a ser hoje
+  const dia = diaEscolhido < hoje ? hoje : diaEscolhido
+  const ehHoje = dia === hoje
 
   const doTipo = <T extends { tipo: TipoTarefa }>(l: T[]) => (tipo ? l.filter((t) => t.tipo === tipo) : l)
-  const deHoje = doTipo(f.tarefas)
   const futuras = doTipo(f.futuras)
+  const doDia = ehHoje ? doTipo(f.tarefas) : futuras.filter((t) => t.data === dia)
+  // "Próximos dias" só na aba Hoje; nas outras, o dia já está na lista
   const grupos = agruparPorDia(futuras)
 
   function adicionar() {
     if (!texto.trim()) return
-    f.adicionarTarefa(texto, tipo ?? tipoNovo, destinoValido)
+    f.adicionarTarefa(texto, tipo ?? tipoNovo, dia)
     setTexto('')
-    // programou para outro dia: abre a lista para a tarefa aparecer
-    if (destinoValido > hoje) setVerFuturas(true)
   }
 
   const pilula = (ativa: boolean) => `${a.pilula} ${ativa ? a.pilulaAtiva : ''}`
-  const outraData = destinoValido !== hoje && destinoValido !== amanha
+  const outroDia = !ehHoje && dia !== amanha
 
   return (
     <section className={s.card}>
-      <h2 className={s.titulo}>{titulo}</h2>
+      <h2 className={s.titulo}>
+        {nome} de {tituloDoDia(dia, hoje)}
+      </h2>
+
+      <div className={a.quando} role="group" aria-label="Qual dia mostrar">
+        <button type="button" className={pilula(ehHoje)} aria-pressed={ehHoje} onClick={() => setDiaEscolhido(hoje)}>
+          Hoje
+        </button>
+        <button type="button" className={pilula(dia === amanha)} aria-pressed={dia === amanha} onClick={() => setDiaEscolhido(amanha)}>
+          Amanhã
+        </button>
+        <label className={pilula(outroDia)}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+            <path d="M3.5 10h17M8 3v4M16 3v4" />
+          </svg>
+          {outroDia ? rotuloGrupo(dia, hoje) : 'Escolher data'}
+          <input
+            type="date"
+            className={a.dataEscondida}
+            aria-label="Escolher data"
+            min={hoje}
+            value={dia}
+            onChange={(e) => e.target.value && setDiaEscolhido(e.target.value)}
+          />
+        </label>
+      </div>
 
       <div className={s.adicionar}>
         <input
           type="text"
           maxLength={120}
-          placeholder={placeholder}
+          placeholder={ehHoje ? placeholder : `Nova tarefa para ${tituloDoDia(dia, hoje)}`}
           aria-label="Nova tarefa"
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
@@ -71,11 +104,7 @@ export default function BlocoTarefas({ titulo, tipo, placeholder = 'No que você
           }}
         />
         {!tipo && (
-          <select
-            aria-label="Tipo da tarefa"
-            value={tipoNovo}
-            onChange={(e) => setTipoNovo(e.target.value as TipoTarefa)}
-          >
+          <select aria-label="Tipo da tarefa" value={tipoNovo} onChange={(e) => setTipoNovo(e.target.value as TipoTarefa)}>
             <option value="estudo">estudo</option>
             <option value="trabalho">trabalho</option>
           </select>
@@ -85,48 +114,20 @@ export default function BlocoTarefas({ titulo, tipo, placeholder = 'No que você
         </button>
       </div>
 
-      <div className={a.quando} role="group" aria-label="Para quando">
-        <button type="button" className={pilula(destinoValido === hoje)} aria-pressed={destinoValido === hoje} onClick={() => setDestino(hoje)}>
-          Hoje
-        </button>
-        <button type="button" className={pilula(destinoValido === amanha)} aria-pressed={destinoValido === amanha} onClick={() => setDestino(amanha)}>
-          Amanhã
-        </button>
-        <label className={pilula(outraData)}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-            <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
-            <path d="M3.5 10h17M8 3v4M16 3v4" />
-          </svg>
-          {outraData ? rotuloGrupo(destinoValido, hoje) : 'Escolher data'}
-          <input
-            type="date"
-            className={a.dataEscondida}
-            aria-label="Escolher data"
-            min={hoje}
-            value={destinoValido}
-            onChange={(e) => e.target.value && setDestino(e.target.value)}
-          />
-        </label>
-      </div>
-      {destinoValido !== hoje && (
-        <p className={a.destino}>
-          Vai para <b>{rotuloDestino(destinoValido, hoje)}</b>.
-        </p>
-      )}
-
-      {deHoje.length === 0 ? (
+      {doDia.length === 0 ? (
         <div className={s.vazio}>
-          Nenhuma tarefa {tipo ? `de ${tipo} ` : ''}para hoje.
-          <br />
-          Adicione o que quer fazer e clique no nome pra deixar ativa.
+          Nenhuma tarefa {tipo ? `de ${tipo} ` : ''}para {tituloDoDia(dia, hoje)}.
+          {ehHoje && (
+            <>
+              <br />
+              Adicione o que quer fazer e clique no nome pra deixar ativa.
+            </>
+          )}
         </div>
-      ) : (
+      ) : ehHoje ? (
         <ul className={s.lista}>
-          {deHoje.map((tar) => (
-            <li
-              key={tar.id}
-              className={[s.tarefa, tar.feita ? s.feita : '', tar.id === f.tarefaAtivaId ? s.ativa : ''].join(' ')}
-            >
+          {doDia.map((tar) => (
+            <li key={tar.id} className={[s.tarefa, tar.feita ? s.feita : '', tar.id === f.tarefaAtivaId ? s.ativa : ''].join(' ')}>
               <button
                 type="button"
                 className={s.marcar}
@@ -143,12 +144,7 @@ export default function BlocoTarefas({ titulo, tipo, placeholder = 'No que você
                 {atrasada(tar, hoje) && tar.data && <span className={a.origem}>{rotuloOrigem(tar.data, hoje)}</span>}
               </span>
               {!tipo && (
-                <button
-                  type="button"
-                  className={`${s.etiqueta} ${s[tar.tipo]}`}
-                  title="Trocar entre trabalho e estudo"
-                  onClick={() => f.alternarTipo(tar.id)}
-                >
+                <button type="button" className={`${s.etiqueta} ${s[tar.tipo]}`} title="Trocar entre trabalho e estudo" onClick={() => f.alternarTipo(tar.id)}>
                   {tar.tipo}
                 </button>
               )}
@@ -170,9 +166,29 @@ export default function BlocoTarefas({ titulo, tipo, placeholder = 'No que você
             </li>
           ))}
         </ul>
+      ) : (
+        <ul className={s.lista}>
+          {doDia.map((tar) => (
+            <li key={tar.id} className={s.tarefa}>
+              <span className={`${a.ponto} ${a[tar.tipo]}`} aria-hidden="true" />
+              <span className={s.nome}>{tar.nome}</span>
+              {!tipo && (
+                <button type="button" className={`${s.etiqueta} ${s[tar.tipo]}`} title="Trocar entre trabalho e estudo" onClick={() => f.alternarTipo(tar.id)}>
+                  {tar.tipo}
+                </button>
+              )}
+              <button type="button" className={a.fazerHojeMini} onClick={() => f.moverTarefa(tar.id, hoje)}>
+                fazer hoje
+              </button>
+              <button type="button" className={s.remover} title="Remover" aria-label={`Remover ${tar.nome}`} onClick={() => f.removerTarefa(tar.id)}>
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
 
-      {futuras.length > 0 && (
+      {ehHoje && futuras.length > 0 && (
         <div className={a.futuras}>
           <button type="button" className={a.cabecaFuturas} aria-expanded={verFuturas} onClick={() => setVerFuturas((v) => !v)}>
             <span>
@@ -190,17 +206,14 @@ export default function BlocoTarefas({ titulo, tipo, placeholder = 'No que você
           {verFuturas &&
             grupos.map((g) => (
               <div key={g.data} className={a.grupo}>
-                <div className={a.dia}>{rotuloGrupo(g.data, hoje)}</div>
+                <button type="button" className={a.dia} onClick={() => setDiaEscolhido(g.data)} title="Ver só este dia">
+                  {rotuloGrupo(g.data, hoje)} ›
+                </button>
                 {g.tarefas.map((tar) => {
                   const aberta = abertaId === tar.id
                   return (
                     <div key={tar.id} className={`${a.futura} ${aberta ? a.futuraAberta : ''}`}>
-                      <button
-                        type="button"
-                        className={a.linhaFutura}
-                        aria-expanded={aberta}
-                        onClick={() => setAbertaId(aberta ? null : tar.id)}
-                      >
+                      <button type="button" className={a.linhaFutura} aria-expanded={aberta} onClick={() => setAbertaId(aberta ? null : tar.id)}>
                         <span className={`${a.ponto} ${a[tar.tipo]}`} aria-hidden="true" />
                         <span className={a.nomeFutura}>{tar.nome}</span>
                         <span className={a.seta} aria-hidden="true">
@@ -230,12 +243,7 @@ export default function BlocoTarefas({ titulo, tipo, placeholder = 'No que você
                           >
                             Fazer hoje
                           </button>
-                          <button
-                            type="button"
-                            className={a.apagar}
-                            aria-label={`Apagar ${tar.nome}`}
-                            onClick={() => f.removerTarefa(tar.id)}
-                          >
+                          <button type="button" className={a.apagar} aria-label={`Apagar ${tar.nome}`} onClick={() => f.removerTarefa(tar.id)}>
                             ×
                           </button>
                         </div>

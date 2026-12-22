@@ -291,7 +291,7 @@ export function useFoco() {
   }, []);
 
   const alternarTipo = useCallback((id: string) => {
-    setTarefas((l) =>
+    const trocar = (l: Tarefa[]) =>
       l.map((t) => {
         if (t.id !== id) return t;
         const nova: Tarefa = {
@@ -300,8 +300,9 @@ export function useFoco() {
         };
         void salvarTarefa(nova).catch(() => {});
         return nova;
-      }),
-    );
+      });
+    setTarefas(trocar);
+    setFuturas(trocar);
   }, []);
 
   const removerTarefa = useCallback((id: string) => {

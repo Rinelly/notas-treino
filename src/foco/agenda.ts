@@ -83,6 +83,13 @@ export function rotuloOrigem(chave: string, hoje: string): string {
   return chave === somarDias(hoje, -1) ? 'de ontem' : `de ${rotuloCurto(chave, hoje)}`
 }
 
+/** o fim do título do bloco: "hoje", "amanhã", "sex, 25" */
+export function tituloDoDia(chave: string, hoje: string): string {
+  if (chave === hoje) return 'hoje'
+  if (chave === somarDias(hoje, 1)) return 'amanhã'
+  return rotuloCurto(chave, hoje)
+}
+
 /** a frase embaixo das pílulas: "Vai para quarta, 23 de dez" */
 export function rotuloDestino(chave: string, hoje: string): string {
   if (chave === hoje) return 'hoje'

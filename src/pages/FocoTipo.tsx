@@ -14,16 +14,16 @@ import { fmtHM, fmtRelogio } from '../lib/datas'
 import s from './Foco.module.scss'
 import p from './FocoTipo.module.scss'
 
-const TEXTOS: Record<TipoTarefa, { titulo: string; lista: string; placeholder: string; comecar: string }> = {
+const TEXTOS: Record<TipoTarefa, { titulo: string; nome: string; placeholder: string; comecar: string }> = {
   estudo: {
     titulo: 'Estudo hoje',
-    lista: 'Estudo de hoje',
+    nome: 'Estudo',
     placeholder: 'O que você vai estudar?',
     comecar: 'Começar um pomodoro de estudo',
   },
   trabalho: {
     titulo: 'Trabalho hoje',
-    lista: 'Trabalho de hoje',
+    nome: 'Trabalho',
     placeholder: 'No que você vai trabalhar?',
     comecar: 'Começar um pomodoro de trabalho',
   },
@@ -70,7 +70,7 @@ export default function FocoTipo({ tipo }: { tipo: TipoTarefa }) {
         {rodandoNesteTipo && <div className={p.rodando}>Pomodoro rodando · {fmtRelogio(t.restanteMs)}</div>}
       </section>
 
-      <BlocoTarefas titulo={txt.lista} tipo={tipo} placeholder={txt.placeholder} />
+      <BlocoTarefas nome={txt.nome} tipo={tipo} placeholder={txt.placeholder} />
 
       <Link to="/foco/pomodoro" className={p.comecar}>
         {txt.comecar} ›
