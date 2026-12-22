@@ -360,10 +360,6 @@
   &.feita .nome {
     text-decoration: line-through;
   }
-  &.herdada .nome::before {
-    content: '↩ ';
-    color: var(--text-subtle);
-  }
 }
 
 .marcar {

@@ -1,4 +1,5 @@
 import { supabase, uid } from "../lib/supabase";
+import { separarTarefas } from "./agenda";
 import { hojeChave } from "../lib/datas";
 import {
   CONFIG_PADRAO,
@@ -165,7 +166,12 @@ function paraTarefa(r: TarefaRow): Tarefa {
   };
 }
 
-export async function getTarefasDeHoje(): Promise<Tarefa[]> {
+/**
+ * Todas as tarefas, de qualquer dia. Tarefa antiga sem data ganha a
+ * de hoje (e é gravada assim). Atrasadas NÃO têm a data reescrita:
+ * a data de origem é o que mostra "de seg, 21" na lista de hoje.
+ */
+export async function getTarefas(): Promise<Tarefa[]> {
   const hoje = hojeChave();
   const rows =
     (checar(
@@ -176,27 +182,17 @@ export async function getTarefasDeHoje(): Promise<Tarefa[]> {
     ) as TarefaRow[] | null) ?? [];
 
   const todas = rows.map(paraTarefa);
-  const paraAtualizar: Tarefa[] = [];
-
-  const doDia = todas.filter((t) => {
+  for (const t of todas) {
     if (!t.data) {
       t.data = hoje;
-      paraAtualizar.push(t);
-      return true;
+      void salvarTarefa(t).catch(() => {});
     }
-    if (t.data === hoje) return true;
-    if (!t.feita && t.data < hoje) {
-      t.data = hoje;
-      t.herdada = true;
-      paraAtualizar.push(t);
-      return true;
-    }
-    return false;
-  });
+  }
+  return todas;
+}
 
-  for (const t of paraAtualizar) void salvarTarefa(t).catch(() => {});
-
-  return doDia;
+export async function getTarefasDeHoje(): Promise<Tarefa[]> {
+  return separarTarefas(await getTarefas(), hojeChave()).hoje;
 }
 
 export async function salvarTarefa(t: Tarefa) {
@@ -220,13 +216,13 @@ export async function apagarTarefa(id: string) {
   checar(await supabase.from("tasks").delete().eq("id", id));
 }
 
-export function novaTarefa(nome: string, tipo: TipoTarefa): Tarefa {
+export function novaTarefa(nome: string, tipo: TipoTarefa, data: string = hojeChave()): Tarefa {
   return {
     id: crypto.randomUUID(),
     nome: nome.trim().slice(0, 200),
     tipo,
     feita: false,
     pomodoros: 0,
-    data: hojeChave(),
+    data,
   };
 }

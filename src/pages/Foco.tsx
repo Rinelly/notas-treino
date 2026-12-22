@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { useFoco } from '../foco/useFoco'
-import { useTimer } from '../foco/useTimer'
-import type { TipoTarefa } from '../foco/tipos'
+import BlocoTarefas from '../foco/BlocoTarefas'
+import { useFocoContexto } from '../foco/FocoContexto'
 import { fmtHM, fmtRelogio, dataCurta, hojeChave } from '../lib/datas'
 import s from './Foco.module.scss'
 
@@ -9,30 +8,9 @@ const ALTURA_BARRA = 76
 const ALTURA_ROTULO = 20
 
 export default function Foco() {
-  const f = useFoco()
-  const [novaTarefa, setNovaTarefa] = useState('')
-  const [tipoNovo, setTipoNovo] = useState<TipoTarefa>('estudo')
+  const { f, t } = useFocoContexto()
   const [statusNota, setStatusNota] = useState('salvo automaticamente')
   const timerNota = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const t = useTimer(f.config, {
-    aoAcumular: f.acumularSegundos,
-    aoConcluir: (eraFoco) => {
-      if (eraFoco) f.concluirPomodoro()
-    },
-  })
-
-  useEffect(() => {
-    setTipoNovo(f.config.ultimoTipo)
-  }, [f.config.ultimoTipo])
-
-  useEffect(() => {
-    const rotulo = t.modo === 'foco' ? 'Foco' : t.modo === 'curta' ? 'Pausa curta' : 'Pausa longa'
-    document.title = (t.rodando ? fmtRelogio(t.restanteMs) + ' · ' : '') + rotulo
-    return () => {
-      document.title = 'Notas de Treino'
-    }
-  }, [t.modo, t.rodando, t.restanteMs])
 
   const pediuRef = useRef(false)
   function comecar() {
@@ -199,94 +177,7 @@ export default function Foco() {
         </section>
 
         {/* ---------- tarefas ---------- */}
-        <section className={s.card}>
-          <h2 className={s.titulo}>Tarefas de hoje</h2>
-
-          <div className={s.adicionar}>
-            <input
-              type="text"
-              maxLength={120}
-              placeholder="No que você vai trabalhar?"
-              value={novaTarefa}
-              onChange={(e) => setNovaTarefa(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  f.adicionarTarefa(novaTarefa, tipoNovo)
-                  setNovaTarefa('')
-                }
-              }}
-            />
-            <select value={tipoNovo} onChange={(e) => setTipoNovo(e.target.value as TipoTarefa)}>
-              <option value="estudo">estudo</option>
-              <option value="trabalho">trabalho</option>
-            </select>
-            <button
-              type="button"
-              title="Adicionar"
-              onClick={() => {
-                f.adicionarTarefa(novaTarefa, tipoNovo)
-                setNovaTarefa('')
-              }}
-            >
-              +
-            </button>
-          </div>
-
-          {f.tarefas.length === 0 ? (
-            <div className={s.vazio}>
-              Nenhuma tarefa ainda.
-              <br />
-              Adicione o que quer fazer hoje e clique no nome pra deixar ativa.
-            </div>
-          ) : (
-            <ul className={s.lista}>
-              {f.tarefas.map((tar) => (
-                <li
-                  key={tar.id}
-                  className={[
-                    s.tarefa,
-                    tar.feita ? s.feita : '',
-                    tar.id === f.tarefaAtivaId ? s.ativa : '',
-                    tar.herdada && !tar.feita ? s.herdada : '',
-                  ].join(' ')}
-                >
-                  <button
-                    type="button"
-                    className={s.marcar}
-                    title="Concluir"
-                    onClick={() => f.alternarFeita(tar.id)}
-                  >
-                    {tar.feita ? '✓' : ''}
-                  </button>
-                  <span
-                    className={s.nome}
-                    title="Clique pra marcar como tarefa ativa"
-                    onClick={() => f.ativarTarefa(tar.id)}
-                  >
-                    {tar.nome}
-                  </span>
-                  <button
-                    type="button"
-                    className={`${s.etiqueta} ${s[tar.tipo]}`}
-                    title="Trocar entre trabalho e estudo"
-                    onClick={() => f.alternarTipo(tar.id)}
-                  >
-                    {tar.tipo}
-                  </button>
-                  <span className={s.pomos}>{tar.pomodoros} 🍅</span>
-                  <button
-                    type="button"
-                    className={s.remover}
-                    title="Remover"
-                    onClick={() => f.removerTarefa(tar.id)}
-                  >
-                    ×
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <BlocoTarefas titulo="Tarefas de hoje" />
       </div>
 
       {/* ---------- anotações ---------- */}

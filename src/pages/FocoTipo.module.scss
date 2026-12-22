@@ -1,0 +1,71 @@
+.topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rotulo {
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.semana {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.numero {
+  margin-top: 8px;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+
+  small {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+}
+
+.barra {
+  height: 8px;
+  margin-top: 10px;
+  border-radius: 999px;
+  background: var(--bg-elevated-2);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.fatia {
+  height: 100%;
+
+  &.estudo {
+    background: var(--cor-estudo);
+  }
+  &.trabalho {
+    background: var(--cor-trabalho);
+  }
+}
+
+.rodando {
+  margin-top: 8px;
+  color: var(--accent-strong);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.comecar {
+  align-self: flex-start;
+  color: var(--accent-strong);
+  font-size: 13.5px;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

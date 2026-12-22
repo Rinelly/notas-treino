@@ -14,8 +14,9 @@ import Sessao from './pages/Sessao'
 import Diagnostico from './pages/Diagnostico'
 import Dados from './pages/Dados'
 import Medidas from './pages/Medidas'
-import EmBreve from './pages/EmBreve'
 import Cardapio from './pages/Cardapio'
+import FocoTipo from './pages/FocoTipo'
+import { FocoProvider } from './foco/FocoContexto'
 
 function Miolo() {
   return (
@@ -24,17 +25,19 @@ function Miolo() {
       <Routes>
         <Route path="/" element={<Hoje />} />
 
-        <Route path="/foco" element={<Secao chave="foco" abas={ABAS_FOCO} />}>
+        {/* o FocoProvider fica acima das sub-abas: o pomodoro não para ao trocar */}
+        <Route
+          path="/foco"
+          element={
+            <FocoProvider>
+              <Secao chave="foco" abas={ABAS_FOCO} />
+            </FocoProvider>
+          }
+        >
           <Route index element={<AbrirUltima chave="foco" abas={ABAS_FOCO} />} />
           <Route path="pomodoro" element={<Foco />} />
-          <Route
-            path="estudo"
-            element={<EmBreve titulo="Estudo" texto="Aqui vão entrar as suas coisas de estudo." />}
-          />
-          <Route
-            path="trabalho"
-            element={<EmBreve titulo="Trabalho" texto="Aqui vão entrar as suas coisas de trabalho." />}
-          />
+          <Route path="estudo" element={<FocoTipo tipo="estudo" />} />
+          <Route path="trabalho" element={<FocoTipo tipo="trabalho" />} />
         </Route>
 
         <Route path="/fitness" element={<Secao chave="fitness" abas={ABAS_FITNESS} />}>

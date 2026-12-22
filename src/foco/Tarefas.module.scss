@@ -1,0 +1,247 @@
+/* o que as tarefas por dia acrescentam ao bloco de tarefas do Foco */
+
+.quando {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.pilula {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+}
+
+.pilulaAtiva {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+/* o calendário do próprio aparelho abre ao tocar na pílula inteira */
+.dataEscondida {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  opacity: 0;
+  cursor: pointer;
+
+  &::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+}
+
+.destino {
+  margin: 0 0 10px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+
+  b {
+    color: var(--text);
+  }
+}
+
+.nomeComOrigem {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.origem {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cor-trabalho) 14%, transparent);
+  color: var(--cor-trabalho);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.paraDepois {
+  background: none;
+  border: none;
+  color: var(--text-subtle);
+  font-size: 15px;
+  line-height: 1;
+  padding: 0 2px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--accent);
+  }
+}
+
+/* ---------- próximos dias ---------- */
+
+.futuras {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.cabecaFuturas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.contagem {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.seta {
+  color: var(--text-subtle);
+  font-size: 16px;
+  transition: transform 0.15s ease;
+}
+
+.setaAberta {
+  transform: rotate(90deg);
+}
+
+.grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dia {
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.futura {
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: var(--bg-elevated-2);
+}
+
+.futuraAberta {
+  border-color: var(--border-strong);
+  background: var(--bg-elevated);
+}
+
+.linhaFutura {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ponto {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+
+  &.trabalho {
+    background: var(--cor-trabalho);
+  }
+  &.estudo {
+    background: var(--cor-estudo);
+  }
+}
+
+.nomeFutura {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  word-break: break-word;
+}
+
+.acoes {
+  display: flex;
+  gap: 6px;
+  padding: 0 10px 10px;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+}
+
+.fazerHoje {
+  flex: 1;
+  min-height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.apagar {
+  width: 36px;
+  min-height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font-size: 16px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--danger);
+  }
+}

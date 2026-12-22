@@ -27,7 +27,6 @@ export interface Tarefa {
   feita: boolean
   pomodoros: number
   data: string | null
-  herdada?: boolean
 }
 
 export const CONFIG_PADRAO: Config = {

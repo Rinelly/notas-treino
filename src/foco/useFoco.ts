@@ -6,13 +6,14 @@ import {
   getConfig,
   getDia,
   getDias,
-  getTarefasDeHoje,
+  getTarefas,
   novaTarefa,
   salvarConfig,
   salvarTarefa,
   somarNoDia,
 } from "./queries";
 import { calcularEstatisticas } from "./estatisticas";
+import { alternarConclusao, ordenarPorData, separarTarefas } from "./agenda";
 import {
   devolver,
   PENDENTE_ZERO,
@@ -39,6 +40,8 @@ export function useFoco() {
   const [config, setConfig] = useState<Config>(CONFIG_PADRAO);
   const [hoje, setHoje] = useState<Dia>(() => diaVazio(hojeChave()));
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
+  /** as programadas para depois de hoje, por data */
+  const [futuras, setFuturas] = useState<Tarefa[]>([]);
   const [historico, setHistorico] = useState<Dia[]>([]);
   const [tarefaAtivaId, setTarefaAtivaId] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
@@ -126,15 +129,23 @@ export function useFoco() {
       const [c, d, ts, dias] = await Promise.all([
         getConfig(),
         getDia(hojeChave()),
-        getTarefasDeHoje(),
+        getTarefas(),
         getDias(janela[0].chave, janela[janela.length - 1].chave),
       ]);
 
       setConfig(c);
       setHoje(d);
-      setTarefas(ts);
+      const separadas = separarTarefas(ts, hojeChave());
+      setTarefas(separadas.hoje);
+      setFuturas(separadas.futuras);
       setHistorico(dias);
-      setTarefaAtivaId(ts.find((t) => !t.feita)?.id ?? null);
+      // mantém a ativa se ela continua na lista (a virada do dia recarrega)
+      setTarefaAtivaId(
+        (atual) =>
+          (atual && separadas.hoje.some((t) => t.id === atual && !t.feita) ? atual : null) ??
+          separadas.hoje.find((t) => !t.feita)?.id ??
+          null,
+      );
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     } finally {
@@ -252,11 +263,15 @@ export function useFoco() {
 
   /* ---------- tarefas ---------- */
   const adicionarTarefa = useCallback(
-    (nome: string, tipo: TipoTarefa) => {
+    (nome: string, tipo: TipoTarefa, data: string = hojeChave()) => {
       if (!nome.trim()) return;
-      const t = novaTarefa(nome, tipo);
-      setTarefas((l) => [...l, t]);
-      setTarefaAtivaId((atual) => atual ?? t.id);
+      const t = novaTarefa(nome, tipo, data);
+      if (data > hojeChave()) {
+        setFuturas((l) => ordenarPorData([...l, t]));
+      } else {
+        setTarefas((l) => [...l, t]);
+        setTarefaAtivaId((atual) => atual ?? t.id);
+      }
       if (config.ultimoTipo !== tipo) mudarConfig({ ultimoTipo: tipo });
       void salvarTarefa(t).catch(() => {});
     },
@@ -267,7 +282,7 @@ export function useFoco() {
     setTarefas((l) =>
       l.map((t) => {
         if (t.id !== id) return t;
-        const nova = { ...t, feita: !t.feita };
+        const nova = alternarConclusao(t, hojeChave());
         void salvarTarefa(nova).catch(() => {});
         return nova;
       }),
@@ -291,9 +306,32 @@ export function useFoco() {
 
   const removerTarefa = useCallback((id: string) => {
     setTarefas((l) => l.filter((t) => t.id !== id));
+    setFuturas((l) => l.filter((t) => t.id !== id));
     setTarefaAtivaId((atual) => (atual === id ? null : atual));
     void apagarTarefa(id).catch(() => {});
   }, []);
+
+  /** muda o dia de uma tarefa: hoje (ou antes) vai para a lista de hoje, depois vai para Próximos dias */
+  const moverTarefa = useCallback(
+    (id: string, data: string) => {
+      const hojeK = hojeChave();
+      const destino = data < hojeK ? hojeK : data;
+      const atual = [...tarefas, ...futuras].find((t) => t.id === id);
+      if (!atual || atual.data === destino) return;
+      const nova: Tarefa = { ...atual, data: destino };
+      void salvarTarefa(nova).catch(() => {});
+      setTarefas((l) => {
+        const sem = l.filter((t) => t.id !== id);
+        return destino === hojeK ? [...sem, nova] : sem;
+      });
+      setFuturas((l) => {
+        const sem = l.filter((t) => t.id !== id);
+        return destino > hojeK ? ordenarPorData([...sem, nova]) : sem;
+      });
+      if (destino > hojeK) setTarefaAtivaId((a) => (a === id ? null : a));
+    },
+    [tarefas, futuras],
+  );
 
   const ativarTarefa = useCallback((id: string) => {
     setTarefaAtivaId((atual) => (atual === id ? null : id));
@@ -336,6 +374,7 @@ export function useFoco() {
     config,
     hoje,
     tarefas,
+    futuras,
     tarefaAtiva,
     tarefaAtivaId,
     tipoAtual,
@@ -347,6 +386,7 @@ export function useFoco() {
     alternarFeita,
     alternarTipo,
     removerTarefa,
+    moverTarefa,
     ativarTarefa,
     mudarNota,
     gravarDiaAgora,

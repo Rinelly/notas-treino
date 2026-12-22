@@ -14,7 +14,8 @@ import {
   proximoTreino,
   type ProximoTreino,
 } from '../db/queries'
-import { getConfig, getDia, getDias, getTarefasDeHoje, salvarConfig } from '../foco/queries'
+import { getConfig, getDia, getDias, getTarefas, salvarConfig } from '../foco/queries'
+import { resumoAmanha, separarTarefas } from '../foco/agenda'
 import { calcularEstatisticas } from '../foco/estatisticas'
 import { calcularVencimento, formatarDia } from '../lib/academia'
 import { CONFIG_PADRAO, diaVazio, type Config, type Dia, type Tarefa } from '../foco/tipos'
@@ -41,6 +42,7 @@ export default function Hoje() {
   const [config, setConfig] = useState<Config>(CONFIG_PADRAO)
   const [dia, setDia] = useState<Dia>(() => diaVazio(hojeChave()))
   const [tarefas, setTarefas] = useState<Tarefa[]>([])
+  const [amanha, setAmanha] = useState({ total: 0, trabalho: 0, estudo: 0 })
   const [treino, setTreino] = useState<ProximoTreino | null>(null)
   const [historico, setHistorico] = useState<Dia[]>([])
   const [treinosDoMes, setTreinosDoMes] = useState<Set<string>>(() => new Set())
@@ -58,14 +60,16 @@ export default function Hoje() {
       const [c, d, ts, tr, hist, mes] = await Promise.all([
         getConfig(),
         getDia(hojeChave()),
-        getTarefasDeHoje(),
+        getTarefas(),
         proximoTreino(),
         getDias(janela[0].chave, janela[janela.length - 1].chave),
         diasTreinadosNoMes(agora.getFullYear(), agora.getMonth()),
       ])
       setConfig(c)
       setDia(d)
-      setTarefas(ts)
+      const separadas = separarTarefas(ts, hojeChave())
+      setTarefas(separadas.hoje)
+      setAmanha(resumoAmanha(separadas.futuras, hojeChave()))
       setTreino(tr)
       setHistorico(hist)
       setTreinosDoMes(mes.comProgresso)
@@ -401,6 +405,25 @@ export default function Hoje() {
               </div>
             )}
           </>
+        )}
+        {amanha.total > 0 && (
+          <div className={s.amanha}>
+            <span>
+              <span className={s.detalheInline}>Amanhã:</span>{' '}
+              <b>
+                {amanha.total} {amanha.total === 1 ? 'tarefa' : 'tarefas'}
+              </b>
+              {amanha.trabalho > 0 && amanha.estudo > 0 && (
+                <span className={s.detalheInline}>
+                  {' '}
+                  · {amanha.trabalho} trabalho, {amanha.estudo} estudo
+                </span>
+              )}
+            </span>
+            <span className={s.detalheInline} aria-hidden="true">
+              ›
+            </span>
+          </div>
         )}
       </button>
 
